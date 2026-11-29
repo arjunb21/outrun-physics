@@ -144,7 +144,7 @@ jobs:
           compression-level: 0
 
       - name: Save the history (so tomorrow avoids today's topic)
-        if: steps.make.outputs.code == '0'
+        if: steps.make.outcome == 'success'
         run: |
           git config user.name "outrun-physics-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -158,7 +158,8 @@ jobs:
           exit 1
 
       - name: Warn my phone if setup failed
-        if: failure() && steps.make.outputs.code == ''
+        # Install failed, so the agent never ran (and so never sent its own message)
+        if: failure() && steps.skip.outputs.run == 'true' && steps.make.outcome == 'skipped'
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
