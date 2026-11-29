@@ -1,5 +1,8 @@
 #!/bin/bash
-# Installs the two daily agents as macOS LaunchAgents, both at the same time:
+# Installs the two daily agents as macOS LaunchAgents. Since the videos are
+# made in the cloud (GitHub Actions), these are the Mac's BACKUP: each one checks
+# the cloud at the daily time and then hourly, and only makes the video on the Mac
+# if today's cloud run failed or never started (see scripts/scheduled-launcher.mjs).
 #   com.outrun_physics.make-video   the VIDEO agent  (pipeline/make-video.ts: the big video of the day)
 #   com.outrun_physics.make-shorts  the SHORTS agent (pipeline/make-shorts.ts: a daily race Short + Shorts cut from race videos)
 #   npm run schedule:install                 (time from config/outrun_physics.config.json, default 03:00)
@@ -21,7 +24,7 @@ install_agent() {
   local LABEL="$1" SCRIPT="$2" NAME="$3"
   local PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
   local LAUNCHER="$SUPPORT/launcher-$NAME.mjs"
-  sed -e "s#__PROJECT__#$PROJECT#" -e "s#__SCRIPT__#$SCRIPT#" -e "s#__NAME__#$NAME#" "$PROJECT/scripts/scheduled-launcher.mjs" > "$LAUNCHER"
+  sed -e "s#__PROJECT__#$PROJECT#" -e "s#__SCRIPT__#$SCRIPT#" -e "s#__NAME__#$NAME#" -e "s#__HOUR__#$HOUR#" -e "s#__MINUTE__#$MINUTE#" "$PROJECT/scripts/scheduled-launcher.mjs" > "$LAUNCHER"
   cat > "$PLIST" <<PLISTEOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -38,6 +41,7 @@ install_agent() {
     <key>Hour</key><integer>$HOUR</integer>
     <key>Minute</key><integer>$MINUTE</integer>
   </dict>
+  <key>StartInterval</key><integer>3600</integer>
   <key>StandardOutPath</key><string>$LOGS/$NAME.launchd.out.log</string>
   <key>StandardErrorPath</key><string>$LOGS/$NAME.launchd.err.log</string>
   <key>ProcessType</key><string>Background</string>
@@ -47,7 +51,7 @@ PLISTEOF
   launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
   launchctl bootstrap "gui/$(id -u)" "$PLIST"
   launchctl enable "gui/$(id -u)/$LABEL"
-  printf "Installed %s: every day at %02d:%02d (log: %s)\n" "$LABEL" "$HOUR" "$MINUTE" "$PROJECT/logs/$NAME.log"
+  printf "Installed %s: backup for the cloud, checks at %02d:%02d and then hourly (log: %s)\n" "$LABEL" "$HOUR" "$MINUTE" "$PROJECT/logs/$NAME.log"
 }
 
 install_agent "com.outrun_physics.make-video" "pipeline/make-video.ts" "video-agent"

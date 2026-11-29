@@ -1,6 +1,7 @@
 #!/bin/bash
 # Starts the scheduled job once through launchd in dry-run mode, to check
-# macOS lets it reach the project folder. Makes no video.
+# macOS lets it reach the project folder and that it can ask GitHub about
+# today's cloud run. Makes no video.
 set -uo pipefail
 LABEL="com.outrun_physics.schedule-test"
 SUPPORT="$HOME/Library/Application Support/Outrun_Physics"
@@ -24,5 +25,5 @@ launchctl bootstrap "gui/$(id -u)" "$P"
 sleep 5
 CODE=$(launchctl print "gui/$(id -u)/$LABEL" 2>/dev/null | awk '/last exit code/ {print $NF}')
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null; rm -f "$P"
-if [ "$CODE" = "0" ]; then echo "OK ($NAME): it can reach the project folder."; else echo "BLOCKED ($NAME, exit $CODE): macOS stops it from reaching the project folder. See README, 'Daily schedule'."; tail -n 3 "$LOGS/$NAME.log" 2>/dev/null; fi
+if [ "$CODE" = "0" ]; then echo "OK ($NAME): it can reach the project folder and GitHub."; tail -n 1 "$(cd "$(dirname "$0")/.." && pwd)/logs/$NAME.log" | sed "s/^/  /"; elif [ "$CODE" = "2" ]; then echo "GITHUB ($NAME): it can reach the project folder, but not GitHub (is gh signed in? gh auth status)."; tail -n 2 "$(cd "$(dirname "$0")/.." && pwd)/logs/$NAME.log" | sed "s/^/  /"; else echo "BLOCKED ($NAME, exit $CODE): macOS stops it from reaching the project folder. See README, 'Daily schedule'."; tail -n 3 "$LOGS/$NAME.log" 2>/dev/null; fi
 done

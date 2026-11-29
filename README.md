@@ -188,9 +188,9 @@ npm run fetch-videos
 - **Start a run by hand:** GitHub → Actions → Daily videos → Run workflow (choose video, shorts or both; tick "force" to make one even if today's is done).
 - **Secrets** (repository Settings → Secrets and variables → Actions): `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`), `OUTPUT_PASSWORD` (the contents of the password file above), `NTFY_TOPIC`.
 - **Private settings stay off GitHub:** the ntfy topic lives in `config/outrun_physics.config.local.json`, which git ignores. In the cloud it comes from the `NTFY_TOPIC` secret, and `OUTRUN_CONFIG` (JSON) layers cloud settings over the config.
-- When the cloud runs, switch the Mac's own schedule off (`npm run schedule:uninstall`) so the two don't both make a video.
+- **The Mac is the backup** (next section): its agents only make a video when today's cloud run failed or never started, so the two never both make one.
 
-## Daily schedule on the Mac
+## Daily schedule on the Mac (backup for the cloud)
 
 ```bash
 npm run schedule:install
@@ -208,15 +208,20 @@ npm run schedule:status
 npm run schedule:uninstall
 ```
 
-- **Two agents, both every day at 10:00**, each its own macOS LaunchAgent and process:
+- **Backup only.** Each agent checks GitHub at 10:00 and then every hour while the Mac is awake (once on waking, if it slept through):
+  - today's cloud run **made it, or is still making it**: the Mac does nothing;
+  - it **failed**, or **never started by 11:30** (or GitHub can't be reached by then): the Mac makes it itself.
+  
+  Each agent decides once a day. When the Mac makes one, it first pulls the topic history from GitHub (so it doesn't repeat the cloud's topics), and pushes its own history back afterwards. Its state is in `~/Library/Application Support/Outrun_Physics/state-*.json`.
+- **Two agents**, each its own macOS LaunchAgent and process:
   - the **video agent** `com.outrun_physics.make-video` runs `make-video --scheduled` and makes the big video in the rotation;
   - the **Shorts agent** `com.outrun_physics.make-shorts` runs `make-shorts --scheduled` and makes the daily race Short plus the Shorts cut from race videos (see "Shorts" above).
   
   Each has its own lock, so one never blocks the other. They share the Mac, so a render can take a little longer when both render at once.
-- **Only while the Mac is awake:** launchd never wakes the Mac. If it was asleep at 10:00, each agent starts once when the Mac next wakes, and does nothing if its work for that day is already done. While running, `caffeinate` stops idle sleep (a closed lid still sleeps).
+- **Only while the Mac is awake:** launchd never wakes the Mac. If it was asleep at 10:00, each agent checks once when the Mac next wakes. While running, `caffeinate` stops idle sleep (a closed lid still sleeps).
 - **Change the time:** `npm run schedule:install -- 21 30` (21:30), or edit `schedule` in the config and re-install.
 - Logs: `logs/video-agent.log` and `logs/shorts-agent.log`, plus one `logs/make-video-*.log` or `logs/make-shorts-*.log` per run.
-- The launchers (`launcher-video-agent.mjs`, `launcher-shorts-agent.mjs`) live in `~/Library/Application Support/Outrun_Physics/` (outside the protected Documents folder) and runs with Node. `npm run schedule:test` checks through launchd that macOS lets it reach this folder (it passed when installed). If macOS ever blocks it you get a notification; the fix is to allow Node access to Documents in System Settings → Privacy & Security → Files and Folders, or to move the project out of Documents.
+- The launchers (`launcher-video-agent.mjs`, `launcher-shorts-agent.mjs`) live in `~/Library/Application Support/Outrun_Physics/` (outside the protected Documents folder) and runs with Node. `npm run schedule:test` checks through launchd that macOS lets it reach this folder and that it can ask GitHub (with `gh`) about today's cloud run, and shows what it would decide (it passed when installed). If macOS ever blocks it you get a notification; the fix is to allow Node access to Documents in System Settings → Privacy & Security → Files and Folders, or to move the project out of Documents.
 
 ## Better sound: your own files
 
