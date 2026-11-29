@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "meta": {
+    "title": "What if the Moon came twice as close?",
+    "slug": "showcase-all-scene-types",
+    "summary": "Engine showcase: one or two scenes of every scene type, used to review the look of the whole library.",
+    "thumbnailText": "THE MOON IS FALLING",
+    "palette": {"family": "abyss", "accentShift": 10},
+    "fonts": "anton-inter",
+    "seed": 7,
+    "chapters": [
+      {"index": 1, "title": "Planet Views", "timeLabel": "Day 1"},
+      {"index": 2, "title": "Deep Down", "timeLabel": "Year 1"},
+      {"index": 3, "title": "The Numbers", "timeLabel": "Year 100"},
+      {"index": 4, "title": "The End", "timeLabel": "Year 10,000"}
+    ]
+  },
+  "scenes": [
+    {"id": "c0-s01", "type": "statement", "chapter": 0, "durationSec": 6, "reveal": true, "transitionIn": "cut",
+     "visual": {"text": "The Moon is getting closer.", "subtext": "And nobody can stop it.", "style": "impact", "backdrop": "stars"}},
+    {"id": "c1-s01", "type": "globe", "chapter": 1, "durationSec": 7, "camera": {"move": "slowZoomIn", "intensity": 0.5},
+     "captions": [{"text": "Day 1. Tides double overnight.", "style": "line", "emphasis": "double"}],
+     "visual": {"centerLat": 25, "centerLon": -20, "spin": 5, "iceCaps": 0.25, "clouds": 0.5, "nightSide": 0.45, "showMoon": true, "markers": [{"lat": 51.5, "lon": -0.1, "label": "London"}, {"lat": 40.7, "lon": -74, "label": "New York"}]}},
+    {"id": "c1-s02", "type": "worldMap", "chapter": 1, "durationSec": 6, "camera": {"move": "drift", "intensity": 0.4},
+     "captions": [{"text": "Coastlines start to vanish.", "style": "line"}],
+     "visual": {"seaLevel": 0, "seaLevelEnd": 0.9, "iceLatitude": 72, "heat": 0.2, "spread": {"lat": 10, "lon": 140, "radiusKm": 200, "radiusKmEnd": 2500, "label": "Tidal surge"}}},
+    {"id": "c1-s03", "type": "space", "chapter": 1, "durationSec": 6, "camera": {"move": "pushIn", "intensity": 0.4},
+     "captions": [{"text": "Twice as close. Eight times the pull.", "style": "line", "emphasis": "Eight times"}],
+     "visual": {"bodies": [{"kind": "earth", "label": "Earth", "x": 0.3, "y": 0.5, "size": 0.26}, {"kind": "moon", "label": "Moon", "x": 0.78, "y": 0.42, "size": 0.07, "sizeEnd": 0.11}, {"kind": "sun", "x": 0.02, "y": 0.1, "size": 0.05}], "lightFrom": "left", "orbitOf": 0, "nebula": 0.4}},
+    {"id": "c1-s04", "type": "landscape", "chapter": 1, "durationSec": 7, "camera": {"move": "panRight", "intensity": 0.5},
+     "captions": [{"text": "At night the Moon looks enormous.", "style": "line"}],
+     "visual": {"terrain": "mountains", "timeOfDay": 21, "weather": "clear", "moonSize": 2.2, "showSun": false}},
+    {"id": "c2-s01", "type": "timelineCounter", "chapter": 2, "durationSec": 5, "visual": {"unit": "Year", "from": 0, "to": 1, "progress": 0.35}},
+    {"id": "c2-s02", "type": "oceanSection", "chapter": 2, "durationSec": 7, "camera": {"move": "tiltDown", "intensity": 0.5},
+     "captions": [{"text": "Deep currents speed up.", "style": "line"}, {"text": "Life near the surface struggles.", "style": "whisper"}],
+     "visual": {"maxDepthM": 4000, "waterLevel": 1, "waterLevelEnd": 0.85, "life": "rich", "object": "submarine", "objectDepthM": 300, "objectDepthMEnd": 1400, "markDepthM": 1000, "markLabel": "Twilight zone"}},
+    {"id": "c2-s03", "type": "underground", "chapter": 2, "durationSec": 7,
+     "captions": [{"text": "Earth tides flex the crust itself.", "style": "line"}],
+     "visual": {"mode": "strata", "layers": [{"name": "Soil", "bottomKm": 0.01, "tone": "soil"}, {"name": "Sediment", "bottomKm": 2, "tone": "sediment"}, {"name": "Crust", "bottomKm": 35, "tone": "crust"}, {"name": "Mantle", "bottomKm": 670, "tone": "mantle"}], "probeKm": 0, "probeKmEnd": 40, "highlight": 2, "heat": 0.7}},
+    {"id": "c2-s04", "type": "underground", "chapter": 2, "durationSec": 7, "camera": {"move": "slowZoomIn", "intensity": 0.4},
+     "visual": {"mode": "planet", "layers": [{"name": "Crust", "bottomKm": 35, "tone": "crust"}, {"name": "Mantle", "bottomKm": 2890, "tone": "mantle"}, {"name": "Outer core", "bottomKm": 5150, "tone": "outerCore"}, {"name": "Inner core", "bottomKm": 6371, "tone": "innerCore"}], "highlight": 1}},
+    {"id": "c3-s01", "type": "titleCard", "chapter": 3, "durationSec": 5, "visual": {"title": "The Numbers", "kicker": "Chapter 3", "backdrop": "aurora"}},
+    {"id": "c3-s02", "type": "scaleCompare", "chapter": 3, "durationSec": 7, "captions": [{"text": "The highest tides on Earth, compared.", "style": "line"}],
+     "visual": {"items": [{"label": "Normal tide", "value": 0.6, "unit": "m"}, {"label": "Bay of Fundy", "value": 16, "unit": "m"}, {"label": "Moon at half distance", "value": 4.8, "unit": "m"}], "shape": "bars", "highlight": 2}},
+    {"id": "c3-s03", "type": "chart", "chapter": 3, "durationSec": 8, "captions": [{"text": "And it keeps getting closer.", "style": "line"}],
+     "visual": {"title": "Tidal force", "kind": "area", "points": [{"x": "Today", "y": 1}, {"x": "Year 1", "y": 2.1}, {"x": "Year 10", "y": 3.4}, {"x": "Year 100", "y": 8}], "yUnit": "×", "danger": 6, "dangerLabel": "Coastal collapse"}},
+    {"id": "c3-s04", "type": "bigNumber", "chapter": 3, "durationSec": 6, "reveal": true, "visual": {"value": 192200, "unit": "km", "compact": false, "label": "distance to the Moon", "comparison": "half of today's 384,400 km"}},
+    {"id": "c4-s01", "type": "skyline", "chapter": 4, "durationSec": 7, "captions": [{"text": "Cities learn to live with the sea.", "style": "line"}],
+     "visual": {"timeOfDay": 6, "timeOfDayEnd": 8, "weather": "fog", "weatherIntensity": 0.6, "floodLevel": 0.18, "lights": 0.4, "style": "coastal"}},
+    {"id": "c4-s02", "type": "landscape", "chapter": 4, "durationSec": 6, "visual": {"terrain": "volcanic", "timeOfDay": 19.5, "weather": "ash", "weatherIntensity": 0.6, "glow": 0.8}},
+    {"id": "c4-s03", "type": "ending", "chapter": 4, "durationSec": 9, "transitionIn": "dipToBlack", "visual": {"line": "The Moon has always been leaving us. Slowly.", "subline": "3.8 centimetres every year.", "setting": "dawn"}}
+  ]
+}

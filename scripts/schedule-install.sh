@@ -1,0 +1,57 @@
+#!/bin/bash
+# Installs the two daily agents as macOS LaunchAgents, both at the same time:
+#   com.outrun_physics.make-video   the VIDEO agent  (pipeline/make-video.ts: the big video of the day)
+#   com.outrun_physics.make-shorts  the SHORTS agent (pipeline/make-shorts.ts: a daily race Short + Shorts cut from race videos)
+#   npm run schedule:install                 (time from config/outrun_physics.config.json, default 03:00)
+#   npm run schedule:install -- 21 30        (every day at 21:30)
+# They only run while the Mac is awake: launchd never wakes the Mac.
+# If the Mac was asleep at the scheduled time, each runs once when the Mac
+# next wakes (and does nothing if its work for the day is already done).
+set -euo pipefail
+PROJECT="$(cd "$(dirname "$0")/.." && pwd -P)"
+SUPPORT="$HOME/Library/Application Support/Outrun_Physics"
+LOGS="$HOME/Library/Logs/Outrun_Physics"
+NODE="$(command -v node)"
+HOUR="${1:-$(node -e "const c=require('$PROJECT/config/outrun_physics.config.json');console.log((c.schedule&&c.schedule.hour)??3)")}"
+MINUTE="${2:-$(node -e "const c=require('$PROJECT/config/outrun_physics.config.json');console.log((c.schedule&&c.schedule.minute)??0)")}"
+mkdir -p "$SUPPORT" "$LOGS" "$HOME/Library/LaunchAgents"
+rm -f "$SUPPORT/launcher.mjs"
+
+install_agent() {
+  local LABEL="$1" SCRIPT="$2" NAME="$3"
+  local PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+  local LAUNCHER="$SUPPORT/launcher-$NAME.mjs"
+  sed -e "s#__PROJECT__#$PROJECT#" -e "s#__SCRIPT__#$SCRIPT#" -e "s#__NAME__#$NAME#" "$PROJECT/scripts/scheduled-launcher.mjs" > "$LAUNCHER"
+  cat > "$PLIST" <<PLISTEOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$LABEL</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$NODE</string>
+    <string>$LAUNCHER</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key><integer>$HOUR</integer>
+    <key>Minute</key><integer>$MINUTE</integer>
+  </dict>
+  <key>StandardOutPath</key><string>$LOGS/$NAME.launchd.out.log</string>
+  <key>StandardErrorPath</key><string>$LOGS/$NAME.launchd.err.log</string>
+  <key>ProcessType</key><string>Background</string>
+</dict>
+</plist>
+PLISTEOF
+  launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "$PLIST"
+  launchctl enable "gui/$(id -u)/$LABEL"
+  printf "Installed %s: every day at %02d:%02d (log: %s)\n" "$LABEL" "$HOUR" "$MINUTE" "$PROJECT/logs/$NAME.log"
+}
+
+install_agent "com.outrun_physics.make-video" "pipeline/make-video.ts" "video-agent"
+install_agent "com.outrun_physics.make-shorts" "pipeline/make-shorts.ts" "shorts-agent"
+echo "Runs with: $NODE (only while the Mac is awake)"
+echo "Test both now without making anything: npm run schedule:test"
+echo "Remove both with: npm run schedule:uninstall"

@@ -1,0 +1,252 @@
+{
+ "format": "journey",
+ "meta": {
+  "title": "What if your bike never stopped accelerating?",
+  "slug": "test-journey-bike",
+  "summary": "Engine test for the journey format: from your driveway to beyond Andromeda.",
+  "thumbnailText": "Can you hold on?",
+  "palette": "abyss",
+  "seed": 11
+ },
+ "journey": {
+  "kind": "forward",
+  "primary": {
+   "label": "YOUR SPEED",
+   "format": "speed"
+  },
+  "secondary": {
+   "mode": "homeClock"
+  },
+  "startValue": 1,
+  "startWorld": "street",
+  "startCaptions": [
+   {
+    "atSec": 0,
+    "text": "It started with a tiny push."
+   },
+   {
+    "atSec": 5,
+    "text": "Then the pedals stopped mattering."
+   }
+  ],
+  "landmarks": [
+   {
+    "name": "end of the street",
+    "value": 400,
+    "look": "sign",
+    "world": "street",
+    "chapter": "Your street",
+    "captions": [
+     {
+      "offsetSec": -8,
+      "text": "The neighbours are watching."
+     }
+    ]
+   },
+   {
+    "name": "highway",
+    "value": 4000,
+    "look": "sign",
+    "world": "highway",
+    "chapter": "The highway",
+    "captions": [
+     {
+      "offsetSec": 4,
+      "text": "A hundred and forty. On a bicycle."
+     }
+    ]
+   },
+   {
+    "name": "speed of sound",
+    "value": 60000,
+    "look": "none",
+    "world": "countryside",
+    "chapter": "Faster than sound",
+    "dramatic": true,
+    "captions": [
+     {
+      "offsetSec": 1,
+      "text": "You can't hear your own scream."
+     }
+    ]
+   },
+   {
+    "name": "clouds",
+    "value": 400000,
+    "look": "cloud",
+    "world": "sky",
+    "chapter": "Off the ground",
+    "captions": [
+     {
+      "offsetSec": -6,
+      "text": "The road curved. You didn't."
+     }
+    ]
+   },
+   {
+    "name": "edge of space",
+    "value": 2000000,
+    "look": "none",
+    "world": "stratosphere",
+    "chapter": "The edge of space"
+   },
+   {
+    "name": "orbit",
+    "value": 12000000,
+    "look": "satellite",
+    "world": "orbit",
+    "chapter": "Orbit",
+    "captions": [
+     {
+      "offsetSec": 2,
+      "text": "Wave to the space station."
+     }
+    ]
+   },
+   {
+    "name": "Moon",
+    "value": 384400000,
+    "look": "moon",
+    "world": "nearSpace",
+    "chapter": "The Moon",
+    "dramatic": true,
+    "captions": [
+     {
+      "offsetSec": 1,
+      "text": "That was the Moon."
+     }
+    ]
+   },
+   {
+    "name": "Mars",
+    "value": 78000000000.0,
+    "look": "mars",
+    "world": "innerSolar",
+    "chapter": "Mars"
+   },
+   {
+    "name": "Sun's neighbourhood",
+    "value": 1500000000000.0,
+    "look": "sun",
+    "world": "innerSolar",
+    "chapter": "Past the planets"
+   },
+   {
+    "name": "Neptune",
+    "value": 4500000000000.0,
+    "look": "ice",
+    "world": "outerSolar",
+    "chapter": "Neptune"
+   },
+   {
+    "name": "nearest star",
+    "value": 4.02e+16,
+    "look": "star",
+    "world": "interstellar",
+    "chapter": "The stars",
+    "dramatic": true
+   },
+   {
+    "name": "Orion Nebula",
+    "value": 1.27e+19,
+    "look": "nebula",
+    "world": "nebula",
+    "chapter": "The Orion Nebula"
+   },
+   {
+    "name": "edge of the Milky Way",
+    "value": 2.5e+20,
+    "look": "galaxy",
+    "world": "galaxy",
+    "chapter": "Leaving home"
+   },
+   {
+    "name": "Andromeda",
+    "value": 2.4e+22,
+    "look": "galaxy",
+    "world": "intergalactic",
+    "chapter": "Andromeda",
+    "dramatic": true,
+    "captions": [
+     {
+      "offsetSec": -3,
+      "text": "It's filling the sky."
+     }
+    ]
+   }
+  ],
+  "hookLine": "You can't stop pedalling.",
+  "endingCaptions": [
+   "Behind you, everything you knew is gone.",
+   "And you're still going."
+  ],
+  "closingLine": "You rode for nine minutes. At home, millions of years went by.",
+  "realNotes": "Distances are real.",
+  "notRealNotes": "Bikes can't do this.",
+  "comparisons": [
+   {
+    "atValue": 2.8,
+    "text": "FASTER THAN A JOGGER"
+   },
+   {
+    "atValue": 12,
+    "text": "FASTER THAN A SPRINTER"
+   },
+   {
+    "atValue": 31,
+    "text": "FASTER THAN A CHEETAH"
+   },
+   {
+    "atValue": 94,
+    "text": "FASTER THAN A RACE CAR"
+   },
+   {
+    "atValue": 343,
+    "text": "FASTER THAN SOUND"
+   },
+   {
+    "atValue": 1000,
+    "text": "FASTER THAN A RIFLE BULLET"
+   },
+   {
+    "atValue": 7800,
+    "text": "FAST ENOUGH TO ORBIT"
+   },
+   {
+    "atValue": 11200,
+    "text": "FAST ENOUGH TO ESCAPE EARTH"
+   }
+  ],
+  "bet": {
+   "question": "When your watch hits nine minutes, where are you?",
+   "options": [
+    "Just past Mars",
+    "Leaving the Milky Way",
+    "Beyond Andromeda"
+   ],
+   "answer": 2
+  },
+  "realityChecks": [
+   {
+    "landmark": 2,
+    "offsetSec": 6,
+    "text": "At 300 km/h on a bike, the wind alone would rip you off the seat."
+   },
+   {
+    "landmark": 3,
+    "offsetSec": 8,
+    "text": "Past the speed of sound, the air ahead of you heats to over 100 \u00b0C."
+   },
+   {
+    "landmark": 7,
+    "offsetSec": -8,
+    "text": "Hitting one grain of dust at this speed releases more energy than a hand grenade."
+   },
+   {
+    "landmark": 11,
+    "offsetSec": 6,
+    "text": "Starlight ahead of you is blueshifted into deadly X-rays."
+   }
+  ]
+ }
+}

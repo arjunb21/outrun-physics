@@ -1,0 +1,15 @@
+node_modules
+node_modules.nosync
+output
+output.nosync
+.work.nosync
+logs
+out
+.DS_Store
+*.local.*
+
+# Kept off GitHub
+.agents
+.claude/skills
+bundle
+*.opv

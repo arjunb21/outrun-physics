@@ -1,0 +1,166 @@
+# Outrun Physics: the two daily agents, in the cloud instead of on the Mac.
+#
+# Every day at 10:00 Amsterdam time two jobs start side by side:
+#   video  - the big video (pipeline/make-video.ts)
+#   shorts - the daily race Short (pipeline/make-shorts.ts)
+# Each one locks what it made with OUTPUT_PASSWORD and keeps it as a run
+# artifact for 14 days. Nothing is ever posted anywhere: fetch the videos on
+# the Mac with `npm run fetch-videos`, watch them, then publish yourself.
+#
+# Secrets (Settings -> Secrets and variables -> Actions):
+#   CLAUDE_CODE_OAUTH_TOKEN  from `claude setup-token` (runs on your Claude plan)
+#   OUTPUT_PASSWORD          the password that locks the videos
+#   NTFY_TOPIC               your private ntfy topic, for phone notifications
+name: Daily videos
+
+on:
+  schedule:
+    # GitHub runs schedules in UTC. 08:05 UTC is 10:05 in summer and 09:05 UTC
+    # is 10:05 in winter; the gate below keeps only the one that is 10:05 locally.
+    - cron: '5 8 * * *'
+    - cron: '5 9 * * *'
+  workflow_dispatch:
+    inputs:
+      which:
+        description: 'What to make'
+        type: choice
+        options: [both, video, shorts]
+        default: both
+      force:
+        description: 'Make it even if today''s is already made'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  TZ: Europe/Amsterdam
+  # Cloud settings layered over config/outrun_physics.config.json
+  OUTRUN_CONFIG: '{"render":{"workers":4},"notify":{"macos":false,"openFolder":false}}'
+  CLAUDE_CODE_VERSION: '2.1.332'
+
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    outputs:
+      video: ${{ steps.g.outputs.video }}
+      shorts: ${{ steps.g.outputs.shorts }}
+    steps:
+      - id: g
+        run: |
+          which="${{ github.event.inputs.which || 'both' }}"
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            offset=$(date +%z)   # +0100 in winter, +0200 in summer
+            if { [ "${{ github.event.schedule }}" = "5 8 * * *" ] && [ "$offset" != "+0200" ]; } || \
+               { [ "${{ github.event.schedule }}" = "5 9 * * *" ] && [ "$offset" != "+0100" ]; }; then
+              echo "Not 10:00 in Amsterdam for this schedule; skipping."
+              which=none
+            fi
+          fi
+          echo "video=$([ "$which" = both ] || [ "$which" = video ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "shorts=$([ "$which" = both ] || [ "$which" = shorts ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  make:
+    needs: gate
+    strategy:
+      fail-fast: false
+      matrix:
+        agent: [video, shorts]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    concurrency:
+      group: daily-${{ matrix.agent }}
+      cancel-in-progress: false
+    steps:
+      - name: Skip check
+        id: skip
+        run: |
+          want='${{ matrix.agent == 'video' && needs.gate.outputs.video || needs.gate.outputs.shorts }}'
+          echo "run=$want" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.skip.outputs.run == 'true'
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        if: steps.skip.outputs.run == 'true'
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        if: steps.skip.outputs.run == 'true'
+        run: |
+          sudo apt-get update -qq
+          # Libraries Chrome needs to render on Linux
+          sudo apt-get install -y -qq libnss3 libdbus-1-3 libatk1.0-0t64 libatk-bridge2.0-0t64 libgbm1 libasound2t64 \
+            libxrandr2 libxkbcommon0 libxfixes3 libxcomposite1 libxdamage1 libpango-1.0-0 libcairo2 libcups2t64 fonts-noto-color-emoji > /dev/null
+          npm ci --no-audit --no-fund
+          npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" --no-audit --no-fund
+          npx remotion browser ensure --chrome-mode=chrome-for-testing
+
+      - name: Make the ${{ matrix.agent }}
+        id: make
+        if: steps.skip.outputs.run == 'true'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          OUTRUN_CLOUD: '1'
+        # The run's own log stays inside the locked bundle (this repository is
+        # public, so the Actions log only shows that it ran, not what it made).
+        run: |
+          mkdir -p logs
+          script=pipeline/make-${{ matrix.agent == 'video' && 'video' || 'shorts' }}.ts
+          args="--scheduled"
+          [ "${{ github.event.inputs.force }}" = "true" ] && args=""
+          set +e
+          npx tsx "$script" $args > logs/cloud-${{ matrix.agent }}.log 2>&1
+          code=$?
+          set -e
+          echo "Finished with exit code $code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit $code
+
+      - name: Lock what was made
+        if: always() && steps.skip.outputs.run == 'true'
+        env:
+          OUTRUN_VAULT_PASSWORD: ${{ secrets.OUTPUT_PASSWORD }}
+        run: |
+          mkdir -p bundle/output bundle/logs
+          [ -d output.nosync ] && cp -R output.nosync/. bundle/output/ || true
+          cp -R logs/. bundle/logs/ 2>/dev/null || true
+          name="${{ matrix.agent }}-$(date +%Y-%m-%d)"
+          node scripts/vault.mjs lock bundle "$name.opv"
+          echo "BUNDLE=$name" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.skip.outputs.run == 'true' && env.BUNDLE != ''
+        with:
+          name: ${{ env.BUNDLE }}
+          path: ${{ env.BUNDLE }}.opv
+          retention-days: 14
+          compression-level: 0
+
+      - name: Save the history (so tomorrow avoids today's topic)
+        if: steps.make.outputs.code == '0'
+        run: |
+          git config user.name "outrun-physics-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add topics-history.json shorts-history.json
+          git diff --cached --quiet && exit 0
+          git commit -m "History: ${{ matrix.agent }} for $(date +%Y-%m-%d)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q origin "${{ github.ref_name }}" && git push -q origin "HEAD:${{ github.ref_name }}" && exit 0
+            sleep $((i * 10))
+          done
+          exit 1
+
+      - name: Warn my phone if setup failed
+        if: failure() && steps.make.outputs.code == ''
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          [ -n "$NTFY_TOPIC" ] && curl -s -H "Title: Outrun Physics" -H "Tags: warning" \
+            -d "The ${{ matrix.agent }} run in the cloud failed before it started. See GitHub Actions." "https://ntfy.sh/$NTFY_TOPIC" > /dev/null || true

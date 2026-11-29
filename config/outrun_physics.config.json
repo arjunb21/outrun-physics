@@ -1,0 +1,31 @@
+{
+  "llm": {
+    "provider": "claude-cli",
+    "model": "opus",
+    "webFactCheck": true
+  },
+  "idea": {
+    "contestSize": 30,
+    "criticThreshold": 8,
+    "maxRewrites": 3,
+    "targetMinutes": 15
+  },
+  "render": {
+    "workers": 8,
+    "concurrencyPerWorker": 1
+  },
+  "audio": {
+    "targetLufs": -14
+  },
+  "notify": {
+    "macos": true,
+    "openFolder": true
+  },
+  "schedule": {
+    "hour": 10,
+    "minute": 0
+  },
+  "rotation": [
+    "race"
+  ]
+}

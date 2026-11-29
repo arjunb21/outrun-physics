@@ -1,0 +1,34 @@
+{
+ "format": "race",
+ "targetSec": 540,
+ "meta": {"title": "1 G Rocket vs Doubling vs Concorde: Who Reaches the Moon First?", "slug": "test-race-moon", "summary": "Engine test: three impossible racers to the Moon.", "thumbnailText": "Who gets there first?", "palette": "abyss", "seed": 5},
+ "race": {
+  "kind": "up",
+  "quantityLabel": "DISTANCE",
+  "startWorld": "coast",
+  "finish": {"name": "the Moon", "value": 384400000},
+  "racers": [
+   {"name": "1 G ROCKET", "who": "a rocket that never stops pushing at 1 g", "law": {"type": "accel", "param": 9.81}, "lawText": "Accelerates at 1 g, forever"},
+   {"name": "DOUBLING", "who": "a ladder that doubles in height every minute", "law": {"type": "double", "param": 60, "start": 1}, "lawText": "Doubles in length every 60 seconds"},
+   {"name": "MACH 2", "who": "a jet that flies straight up at Mach 2", "law": {"type": "speed", "param": 600}, "lawText": "Flies at a steady 600 m/s"}
+  ],
+  "checkpoints": [
+   {"name": "rooftops", "value": 30, "look": "none", "world": "coast"},
+   {"name": "clouds", "value": 3000, "look": "cloud", "world": "sky"},
+   {"name": "airliners", "value": 11000, "look": "aircraft", "world": "sky"},
+   {"name": "edge of space", "value": 100000, "look": "layer", "world": "stratosphere"},
+   {"name": "space station", "value": 408000, "look": "satellite", "world": "orbit"},
+   {"name": "GPS satellites", "value": 20200000, "look": "satellite", "world": "orbit"},
+   {"name": "geostationary", "value": 35786000, "look": "satellite", "world": "nearSpace"}
+  ],
+  "captions": [{"event": "start", "offsetSec": 0, "text": "Three racers. One Moon. Nobody is allowed to stop."}],
+  "realityChecks": [],
+  "twists": ["Test twist one.", "Test twist two."],
+  "hookLine": "Only one of them makes it.",
+  "endingCaptions": ["That's the race."],
+  "closingLine": "Three impossible racers, one real Moon.",
+  "realNotes": "Test.",
+  "notRealNotes": "Test.",
+  "nextVote": "Who should race next? Pick two in the comments."
+ }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Newt",
+  "look": "a small, round test pilot in an oversized gold-rimmed helmet, with an antenna whose tip is a little gold moon, carrying a red logbook",
+  "personality": "relentlessly confident, deadpan, treats every impossible situation as routine paperwork; secretly a little scared; loves exact numbers",
+  "runningGags": [
+    "Newt logs everything in his red logbook, even when the logbook is on fire",
+    "Newt insists he is 'basically fine' at the worst moments",
+    "Newt always tries to file a complaint with physics",
+    "Newt keeps a snack for 'emergencies' and never gets to eat it"
+  ],
+  "rules": "Newt never speaks in quotes for long; captions describe what Newt does or notes in his log, in present tense, third person (e.g. 'Newt logs it: 14 g. Newt underlines it twice.'). He never gets hurt on screen."
+}

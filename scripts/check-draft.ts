@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import {storyboardSchema} from '../src/storyboard/schema';
+import {buildTimeline} from '../src/storyboard/timeline';
+import {checkStoryboard} from '../src/storyboard/validate';
+import {resolveRefs} from '../pipeline/idea/resolve';
+import type {IdeaCheckpoint} from '../pipeline/idea/engine';
+const [draft, cpf] = process.argv.slice(2);
+const sb = storyboardSchema.parse(JSON.parse(fs.readFileSync(draft, 'utf8')));
+const cp: IdeaCheckpoint = JSON.parse(fs.readFileSync(cpf, 'utf8'));
+const res = resolveRefs(sb, cp.table);
+console.log('unresolved:', res.errors.length, 'minutes:', (buildTimeline(sb, 30).totalFrames / 30 / 60).toFixed(2));
+checkStoryboard(storyboardSchema.parse(res.value), 15).forEach((p) => console.log(' -', p.where, p.problem.slice(0, 120)));
