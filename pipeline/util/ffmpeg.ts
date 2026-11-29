@@ -1,16 +1,29 @@
 /**
- * Runs the ffmpeg/ffprobe that ship with Remotion (no separate install).
- * Called with DYLD_LIBRARY_PATH pointing at Remotion's bundled libraries.
+ * Runs the ffmpeg/ffprobe that ship with Remotion (no separate install), from
+ * Remotion's package for this machine: compositor-darwin-arm64 on the Mac,
+ * compositor-linux-x64-gnu in the cloud (GitHub Actions). They are called with
+ * the library path pointing at that package's bundled libraries.
  */
 import {execFileSync, spawnSync} from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import {ROOT} from './paths';
 
-const DIR = path.join(ROOT, 'node_modules', '@remotion', 'compositor-darwin-arm64');
-const env = () => ({...process.env, DYLD_LIBRARY_PATH: DIR});
+const PLATFORM_PACKAGES: Record<string, string[]> = {
+	'darwin-arm64': ['compositor-darwin-arm64'],
+	'darwin-x64': ['compositor-darwin-x64'],
+	'linux-x64': ['compositor-linux-x64-gnu', 'compositor-linux-x64-musl'],
+	'linux-arm64': ['compositor-linux-arm64-gnu', 'compositor-linux-arm64-musl'],
+	'win32-x64': ['compositor-win32-x64-msvc'],
+};
+const candidates = (PLATFORM_PACKAGES[`${process.platform}-${process.arch}`] ?? []).map((p) => path.join(ROOT, 'node_modules', '@remotion', p));
+const DIR = candidates.find((d) => fs.existsSync(d)) ?? candidates[0] ?? path.join(ROOT, 'node_modules', '@remotion', 'compositor-darwin-arm64');
+const LIB_VAR = process.platform === 'darwin' ? 'DYLD_LIBRARY_PATH' : 'LD_LIBRARY_PATH';
+const env = () => ({...process.env, [LIB_VAR]: DIR});
 
-export const FFMPEG = path.join(DIR, 'ffmpeg');
-export const FFPROBE = path.join(DIR, 'ffprobe');
+const EXE = process.platform === 'win32' ? '.exe' : '';
+export const FFMPEG = path.join(DIR, `ffmpeg${EXE}`);
+export const FFPROBE = path.join(DIR, `ffprobe${EXE}`);
 
 export const ffmpeg = (args: string[], opts: {maxBuffer?: number} = {}) =>
 	execFileSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', ...args], {env: env(), maxBuffer: opts.maxBuffer ?? 1024 * 1024 * 64});
