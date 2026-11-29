@@ -17,8 +17,7 @@ import path from 'node:path';
 import {pipeline} from 'node:stream/promises';
 
 const MAGIC = Buffer.from('OPV1');
-const password = process.env.OUTRUN_VAULT_PASSWORD;
-const key = (salt) => crypto.scryptSync(password, salt, 32, {N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024});
+const key = (salt) => crypto.scryptSync(process.env.OUTRUN_VAULT_PASSWORD, salt, 32, {N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024});
 
 const waitFor = (child, what) =>
 	new Promise((resolve, reject) => {
@@ -59,7 +58,7 @@ export const unlock = async (file, folder) => {
 
 if (import.meta.url === `file://${process.argv[1]}`) try {
 	const [cmd, a, b] = process.argv.slice(2);
-	if (!password) {
+	if (!process.env.OUTRUN_VAULT_PASSWORD) {
 		console.error('Set OUTRUN_VAULT_PASSWORD first.');
 		process.exit(1);
 	}
