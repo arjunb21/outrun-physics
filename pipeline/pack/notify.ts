@@ -44,6 +44,8 @@ export const announce = async (o: {ok: boolean; title: string; folder?: string; 
 	const head = o.ok ? (o.kind === 'shorts' ? `Your Shorts are ready: ${o.title}. Watch them, then tell Claude whether to upload them.` : `Your video is ready: ${o.title}. Watch it, then tell Claude whether to upload it.`) : `${what === 'video' ? 'Video' : 'Shorts'} failed: ${o.title}`;
 	const mac = process.platform === 'darwin';
 	if (cfg.notify.macos && mac) await macNotify(BRAND.name, head);
-	await ntfy(BRAND.name, o.detail ? `${head}\n${o.detail}` : head, o.ok ? 'white_check_mark,clapper' : 'warning');
+	// The phone only hears about finished videos (my choice, 2026-11-29). Failures go
+	// to the log and the Mac; if a cloud run fails, the Mac's backup agent makes it.
+	if (o.ok) await ntfy(BRAND.name, o.detail ? `${head}\n${o.detail}` : head, 'white_check_mark,clapper');
 	if (o.ok && o.folder && cfg.notify.openFolder && mac) await openFolder(path.resolve(ROOT, o.folder));
 };

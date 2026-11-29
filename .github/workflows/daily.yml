@@ -10,7 +10,7 @@
 # Secrets (Settings -> Secrets and variables -> Actions):
 #   CLAUDE_CODE_OAUTH_TOKEN  from `claude setup-token` (runs on your Claude plan)
 #   OUTPUT_PASSWORD          the password that locks the videos
-#   NTFY_TOPIC               your private ntfy topic, for phone notifications
+#   NTFY_TOPIC               your private ntfy topic: a phone ping when a video is ready (never for failures)
 name: Daily videos
 
 on:
@@ -157,11 +157,3 @@ jobs:
           done
           exit 1
 
-      - name: Warn my phone if setup failed
-        # Install failed, so the agent never ran (and so never sent its own message)
-        if: failure() && steps.skip.outputs.run == 'true' && steps.make.outcome == 'skipped'
-        env:
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-        run: |
-          [ -n "$NTFY_TOPIC" ] && curl -s -H "Title: Outrun Physics" -H "Tags: warning" \
-            -d "The ${{ matrix.agent }} run in the cloud failed before it started. See GitHub Actions." "https://ntfy.sh/$NTFY_TOPIC" > /dev/null || true
