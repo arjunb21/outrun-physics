@@ -1,6 +1,7 @@
 # Outrun Physics: the two daily agents, in the cloud instead of on the Mac.
 #
-# Every day at 10:00 Amsterdam time two jobs start side by side:
+# Every day at 10:23 Amsterdam time two jobs start side by side (with a second
+# chance at 10:53 in case GitHub dropped the first):
 #   video  - the big video (pipeline/make-video.ts)
 #   shorts - the daily race Short (pipeline/make-shorts.ts)
 # Each one locks what it made with OUTPUT_PASSWORD and keeps it as a run
@@ -15,10 +16,16 @@ name: Daily videos
 
 on:
   schedule:
-    # GitHub runs schedules in UTC. 08:05 UTC is 10:05 in summer and 09:05 UTC
-    # is 10:05 in winter; the gate below keeps only the one that is 10:05 locally.
-    - cron: '5 8 * * *'
-    - cron: '5 9 * * *'
+    # GitHub runs schedules in UTC: 08:xx UTC is 10:xx in summer, 09:xx UTC is
+    # 10:xx in winter; the gate below keeps only the ones that are 10:xx locally.
+    # Not on the hour: GitHub delays or even drops scheduled runs at busy times,
+    # mostly around the start of the hour (that's what happened on 2026-11-30).
+    # 10:23 is the real start; 10:53 is a second chance that does nothing if the
+    # first one made today's videos (--scheduled skips work that's already done).
+    - cron: '23 8 * * *'
+    - cron: '53 8 * * *'
+    - cron: '23 9 * * *'
+    - cron: '53 9 * * *'
   workflow_dispatch:
     inputs:
       which:
@@ -52,8 +59,9 @@ jobs:
           which="${{ github.event.inputs.which || 'both' }}"
           if [ "${{ github.event_name }}" = "schedule" ]; then
             offset=$(date +%z)   # +0100 in winter, +0200 in summer
-            if { [ "${{ github.event.schedule }}" = "5 8 * * *" ] && [ "$offset" != "+0200" ]; } || \
-               { [ "${{ github.event.schedule }}" = "5 9 * * *" ] && [ "$offset" != "+0100" ]; }; then
+            utc_hour=$(echo "${{ github.event.schedule }}" | awk '{print $2}')
+            if { [ "$utc_hour" = "8" ] && [ "$offset" != "+0200" ]; } || \
+               { [ "$utc_hour" = "9" ] && [ "$offset" != "+0100" ]; }; then
               echo "Not 10:00 in Amsterdam for this schedule; skipping."
               which=none
             fi

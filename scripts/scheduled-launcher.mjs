@@ -9,7 +9,7 @@
 // Mac is awake (once on waking if it slept through). Each time it asks GitHub
 // how today's cloud run for this agent is doing:
 //  - made it, or still making it      -> the Mac does nothing
-//  - failed, or never started by the deadline (daily time + 90 min) -> the Mac
+//  - failed, or never started by the deadline (daily time + 2 h) -> the Mac
 //    makes it itself, the same way it did before the cloud
 //  - GitHub can't be reached          -> it waits for the deadline, then makes it itself
 // Each agent decides once per day: after the cloud has made it or the Mac has
@@ -30,7 +30,7 @@ const SCRIPT = '__SCRIPT__';
 const NAME = '__NAME__';
 const HOUR = Number('__HOUR__');
 const MINUTE = Number('__MINUTE__');
-const DEADLINE_MIN = 90; // how long after the daily time the cloud gets to start
+const DEADLINE_MIN = 120; // how long after the daily time the cloud gets to start (it starts at 10:23, retries at 10:53)
 const AGENT = NAME.startsWith('video') ? 'video' : 'shorts';
 const DRY = Boolean(process.env.HYPO_DRY_RUN);
 
