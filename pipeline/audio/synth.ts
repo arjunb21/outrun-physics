@@ -6,6 +6,7 @@
  * Outrun Physics sting).
  */
 import type {Ambience, AudioCue, AudioMood} from '../../src/storyboard/schema';
+import {loadConfig} from '../util/config';
 import {Biquad, SR, brownNoise, envAR, midiToHz, pinkNoise, prng, stereo, whiteNoise, type Stereo} from './dsp';
 
 // ---------------- drones ----------------
@@ -32,6 +33,7 @@ const BRIGHT: Record<AudioMood, number> = {calm: 0.5, wonder: 0.8, eerie: 0.45, 
 export const drone = (o: {mood: AudioMood; root: number; seconds: number; seed: number; intensity: (t: number) => number}): Stereo => {
 	const n = Math.round(o.seconds * SR);
 	const out = stereo(n);
+	if (!loadConfig().audio.music) return out; // music off: the chord bed is silent
 	const rnd = prng(o.seed);
 	const notes = CHORDS[o.mood];
 	const bright = BRIGHT[o.mood];

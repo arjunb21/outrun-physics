@@ -7,6 +7,7 @@
  * assets/music/ Tracks from the YouTube Audio Library. A mood word in the
  *               name helps: calm, tense, dark, epic, hopeful, sad, mysterious.
  */
+import {loadConfig} from '../util/config';
 import fs from 'node:fs';
 import path from 'node:path';
 import {ASSETS_DIR} from '../util/paths';
@@ -60,7 +61,8 @@ const list = (dir: string) =>
 
 export const scanLibrary = () => {
 	const sfx = list(path.join(ASSETS_DIR, 'sfx'));
-	const music = list(path.join(ASSETS_DIR, 'music'));
+	// Music files are only used while music is on (config audio.music)
+	const music = loadConfig().audio.music ? list(path.join(ASSETS_DIR, 'music')) : [];
 	const match = (files: string[], words: string[]) => files.filter((f) => words.some((w) => path.basename(f).toLowerCase().includes(w)));
 	const sfxFor = Object.fromEntries(Object.entries(SFX_KEYWORDS).map(([k, w]) => [k, match(sfx, w)])) as Record<keyof typeof SFX_KEYWORDS, string[]>;
 	const musicFor = Object.fromEntries(Object.entries(MUSIC_KEYWORDS).map(([k, w]) => [k, match(music, w)])) as Record<AudioMood, string[]>;

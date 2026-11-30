@@ -58,6 +58,12 @@ export const DEFAULT_CONFIG = {
 	audio: {
 		targetLufs: -14,
 		truePeakDb: -1,
+		/**
+		 * Music: the race beat, the synth chords under every video, and tracks from
+		 * assets/music. Off since 2026-11-30 (I found it goofy); sound effects and
+		 * ambience (wind, space, whooshes, booms) stay.
+		 */
+		music: false,
 		/** Loudness of the music bed relative to the ambience (0..1) */
 		musicLevel: 0.6,
 		sfxLevel: 0.85,

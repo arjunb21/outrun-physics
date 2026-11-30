@@ -7,6 +7,7 @@
  *    back in with a big kick + bass hit (used on lead changes);
  *  - mute windows (Reality Checks, Big Pictures) duck it out smoothly.
  */
+import {loadConfig} from '../util/config';
 import {Biquad, SR, midiToHz, prng, stereo, type Stereo} from './dsp';
 
 const kick = (gain: number, big = false) => {
@@ -92,6 +93,7 @@ export const beat = (o: {
 }): Stereo => {
 	const total = Math.ceil(o.seconds * SR);
 	const out = stereo(total);
+	if (!loadConfig().audio.music) return out; // music off: no beat
 	const rnd = prng(o.seed);
 	// A minor-ish bass line around the root, one note per bar
 	const line = [0, 0, -2, -4, 0, 3, -2, -5].map((d) => midiToHz(o.root + d));
