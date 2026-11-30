@@ -8,7 +8,7 @@ import {ROOT} from './paths';
 
 export const DEFAULT_CONFIG = {
 	/** "journey" (one continuous escalating trip, ~9 min) or "documentary" (chapters of scenes, ~15 min) */
-	format: 'rotation' as 'rotation' | 'race' | 'character' | 'viewer' | 'journey' | 'documentary',
+	format: 'rotation' as 'rotation' | 'race' | 'life' | 'character' | 'viewer' | 'journey' | 'documentary',
 	/** Daily rotation of series when format is "rotation" (viewer days are skipped while the questions inbox is empty) */
 	rotation: ['race', 'character', 'viewer'] as string[],
 	journey: {
@@ -77,6 +77,8 @@ export const DEFAULT_CONFIG = {
 	},
 	/** Race videos: about 6.5 minutes, tight and packed (the 9-minute version had dead stretches) */
 	race: {targetSeconds: 390},
+	/** The LIFE series (narrated stickman day): Kokoro voice mix and speed */
+	life: {voice: 'am_michael*0.6+am_fenrir*0.4', speed: 1.05},
 	/** Vertical Shorts made from each race: 'full' (the whole race in ~50 s) and 'tease' (stops before the finish) */
 	shorts: {
 		/** Also cut every race video into extra Shorts (off: the plan is one Short and one big video a day; make cut-downs by hand with npm run make-shorts) */

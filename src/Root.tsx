@@ -18,6 +18,17 @@ import {planRace} from './race/plan';
 import {RaceThumbnail, type RaceThumbnailProps} from './race/RaceThumbnail';
 import {RaceShort, type RaceShortProps} from './race/RaceShort';
 import {planRaceShort} from './race/shortPlan';
+import {LifeVideo, type LifeProps} from './life/LifeVideo';
+import {LifeThumbnail, type LifeThumbnailProps} from './life/LifeThumbnail';
+import {lifeStoryboardSchema} from './life/schema';
+import {planLife} from './life/plan';
+import lifeTest from './samples/life-test.json';
+
+const calculateLifeMetadata: CalculateMetadataFunction<LifeProps> = ({props}) => {
+	const fps = props.fps || 60;
+	const storyboard = lifeStoryboardSchema.parse(props.storyboard);
+	return {fps, durationInFrames: Math.round(planLife(storyboard).totalSec * fps), props: {...props, storyboard}, defaultOutName: storyboard.meta.slug};
+};
 
 const calculateRaceMetadata: CalculateMetadataFunction<RaceProps> = ({props}) => {
 	const fps = props.fps || 60;
@@ -138,6 +149,26 @@ export const RemotionRoot: React.FC = () => {
 				height={720}
 				defaultProps={{storyboard: journeyTest as unknown as JourneyThumbnailProps['storyboard'], landmark: null}}
 				calculateMetadata={({props}) => ({props: {...props, storyboard: journeyStoryboardSchema.parse(props.storyboard)}})}
+			/>
+			<Composition
+				id="LifeVideo"
+				component={LifeVideo}
+				durationInFrames={3600}
+				fps={60}
+				width={1920}
+				height={1080}
+				defaultProps={{storyboard: lifeTest as unknown as LifeProps['storyboard'], audioSrc: null, hideText: false, audit: false, fps: 60}}
+				calculateMetadata={calculateLifeMetadata}
+			/>
+			<Composition
+				id="LifeThumbnail"
+				component={LifeThumbnail}
+				durationInFrames={1}
+				fps={30}
+				width={1280}
+				height={720}
+				defaultProps={{storyboard: lifeTest as unknown as LifeThumbnailProps['storyboard']}}
+				calculateMetadata={({props}) => ({props: {...props, storyboard: lifeStoryboardSchema.parse(props.storyboard)}})}
 			/>
 			<Composition id="ChannelLogo" component={ChannelLogo} durationInFrames={1} fps={30} width={800} height={800} />
 			<Composition id="ChannelBanner" component={ChannelBanner} durationInFrames={1} fps={30} width={2560} height={1440} />

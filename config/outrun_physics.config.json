@@ -26,6 +26,7 @@
     "minute": 0
   },
   "rotation": [
-    "race"
+    "race",
+    "life"
   ]
 }

@@ -1,0 +1,300 @@
+{
+ "format": "life",
+ "meta": {
+  "title": "What If You Woke Up With 1000 IQ?",
+  "slug": "life-test-1000-iq",
+  "summary": "Test day.",
+  "seed": 7
+ },
+ "life": {
+  "question": "What if you woke up with 1000 IQ?",
+  "thumbnailText": "1000 IQ",
+  "accessory": "glasses",
+  "hook": "You wake up at 6:58 AM, and something is very wrong. Your IQ is 1000.",
+  "ask": "What would YOU do with 1000 IQ?",
+  "scenes": [
+   {
+    "id": "wake",
+    "setting": "bedroom",
+    "clock": "6:58 AM",
+    "title": "The wake-up",
+    "beats": [
+     {
+      "line": "Your alarm hasn't even rung yet, and you already know why it's late.",
+      "hero": {
+       "pose": "sleep",
+       "face": "sleepy",
+       "prop": "none"
+      }
+     },
+     {
+      "line": "You sit up and solve the alarm clock's wiring in your head.",
+      "hero": {
+       "pose": "think",
+       "face": "thinking",
+       "prop": "none"
+      },
+      "bubble": {
+       "kind": "thought",
+       "text": "Loose wire. Obviously."
+      },
+      "board": "Fix alarm: 3 s",
+      "pop": "IQ: 1000"
+     }
+    ]
+   },
+   {
+    "id": "breakfast",
+    "setting": "kitchen",
+    "clock": "7:20 AM",
+    "title": "Breakfast",
+    "beats": [
+     {
+      "line": "Mom asks what you want for breakfast.",
+      "hero": {
+       "pose": "stand",
+       "face": "happy",
+       "prop": "toast"
+      },
+      "others": [
+       {
+        "who": "mom",
+        "pose": "present",
+        "face": "happy",
+        "says": "Pancakes?"
+       }
+      ]
+     },
+     {
+      "line": "You calculate the perfect toast in four dimensions.",
+      "hero": {
+       "pose": "point",
+       "face": "smug",
+       "prop": "toast"
+      },
+      "others": [
+       {
+        "who": "mom",
+        "pose": "shrug",
+        "face": "worried"
+       },
+       {
+        "who": "dad",
+        "pose": "facepalm",
+        "face": "bored"
+       }
+      ],
+      "board": "Toast = 2:47",
+      "sfx": "ding"
+     }
+    ]
+   },
+   {
+    "id": "bus",
+    "setting": "bus",
+    "clock": "7:45 AM",
+    "title": "The bus",
+    "beats": [
+     {
+      "line": "On the bus, you finish every homework assignment until graduation.",
+      "hero": {
+       "pose": "sit",
+       "face": "laughing",
+       "prop": "laptop"
+      },
+      "others": [
+       {
+        "who": "friend",
+        "pose": "sit",
+        "face": "shocked",
+        "says": "Wait, ALL of it?"
+       }
+      ]
+     },
+     {
+      "line": "Then you read the dictionary for fun.",
+      "hero": {
+       "pose": "sit",
+       "face": "happy",
+       "prop": "book"
+      }
+     }
+    ]
+   },
+   {
+    "id": "math",
+    "setting": "classroom",
+    "clock": "8:30 AM",
+    "title": "Math class",
+    "beats": [
+     {
+      "line": "Your math teacher writes a problem on the board. You solve it before she finishes the question.",
+      "hero": {
+       "pose": "write",
+       "face": "smug",
+       "prop": "pencil"
+      },
+      "others": [
+       {
+        "who": "teacher",
+        "pose": "point",
+        "face": "shocked"
+       },
+       {
+        "who": "classmate",
+        "pose": "sit",
+        "face": "bored"
+       },
+       {
+        "who": "bully",
+        "pose": "shrug",
+        "face": "angry",
+        "says": "Nerd."
+       }
+      ],
+      "board": "x = 42 (obviously)",
+      "pop": "A+++"
+     },
+     {
+      "line": "The class goes silent.",
+      "hero": {
+       "pose": "cheer",
+       "face": "starry",
+       "prop": "none"
+      },
+      "others": [
+       {
+        "who": "crowd",
+        "pose": "cheer",
+        "face": "happy"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "lab",
+    "setting": "lab",
+    "clock": "11:10 AM",
+    "title": "Science",
+    "beats": [
+     {
+      "line": "In science, you accidentally invent a new element.",
+      "hero": {
+       "pose": "present",
+       "face": "happy",
+       "prop": "beaker"
+      },
+      "others": [
+       {
+        "who": "scientist",
+        "pose": "shocked",
+        "face": "shocked"
+       }
+      ],
+      "board": "Element 119: Youium",
+      "pop": "NEW ELEMENT"
+     },
+     {
+      "line": "The fire alarm disagrees.",
+      "hero": {
+       "pose": "run",
+       "face": "worried",
+       "prop": "none"
+      },
+      "sfx": "bell"
+     }
+    ]
+   },
+   {
+    "id": "lunch",
+    "setting": "cafeteria",
+    "clock": "12:15 PM",
+    "title": "Lunch",
+    "beats": [
+     {
+      "line": "At lunch, nobody sits with you. Being a genius is lonely.",
+      "hero": {
+       "pose": "slump",
+       "face": "sad",
+       "prop": "tray"
+      },
+      "board": "MENU: Pizza"
+     },
+     {
+      "line": "Then a dog walks in, and you finally have someone at your level.",
+      "hero": {
+       "pose": "jump",
+       "face": "laughing",
+       "prop": "none"
+      },
+      "others": [
+       {
+        "who": "dog",
+        "pose": "stand",
+        "face": "happy"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "news",
+    "setting": "newsroom",
+    "clock": "6:00 PM",
+    "title": "On the news",
+    "beats": [
+     {
+      "line": "By dinner time, you're on the evening news.",
+      "hero": {
+       "pose": "present",
+       "face": "smug",
+       "prop": "microphone"
+      },
+      "others": [
+       {
+        "who": "reporter",
+        "pose": "point",
+        "face": "happy",
+        "says": "How do you do it?"
+       }
+      ],
+      "board": "KID GENIUS SHOCKS SCHOOL"
+     },
+     {
+      "line": "You explain it in one sentence. Nobody understands it.",
+      "hero": {
+       "pose": "shrug",
+       "face": "neutral",
+       "prop": "none"
+      }
+     }
+    ]
+   },
+   {
+    "id": "night",
+    "setting": "bedroom",
+    "clock": "10:30 PM",
+    "title": "Bedtime",
+    "beats": [
+     {
+      "line": "And at night, the smartest person on Earth still can't fall asleep before midnight.",
+      "hero": {
+       "pose": "sleep",
+       "face": "sleepy",
+       "prop": "none"
+      }
+     },
+     {
+      "line": "Some problems even 1000 IQ can't solve.",
+      "hero": {
+       "pose": "facepalm",
+       "face": "bored",
+       "prop": "phone"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -2,12 +2,16 @@
 
 This tool makes a finished "What if…?" video for the **Outrun Physics** YouTube channel with one command, and gives you a ready-to-upload folder.
 
-**Three series, rotating every day** (setting `format: "rotation"`, the default; order in `rotation`):
+**The big video alternates every day between two series** (setting `format: "rotation"`, the default; `"rotation": ["race", "life"]`). Today's series comes from the date (2026-12-01 was a race day), so the cloud and the Mac always agree. The other series below can be put back in the list.
+
+**No music** (since 2026-11-30): the beat, the synth chords and music files are off (`"audio": {"music": false}`); sound effects and ambience stay.
+
+0. **LIFE** (since 2026-12-01): "What if you woke up with 1000 IQ?" — a narrated day in the life of a stickman (the viewer, "you") at school, from waking up to bedtime, about 6 minutes. Claude picks the premise in a small contest, writes the day from a fixed catalog (15 places, 17 poses, 12 faces, props, teachers, parents, a bully, a dog, a crowd), a critic scores it (one rewrite at most), and the free **Kokoro** voice (the one picked for the Vectors video) reads it on this machine. The code draws every frame as a flat cartoon: places whose sky follows the clock, jointed stick figures with faces and props, speech and thought bubbles, writing on the board, comic pop-ups, captions of the narration, then the comment question and the channel's end card (`src/life/`, `pipeline/life/`). Run one with `npm run make-video -- --format life --topic "What if you could hear everyone's thoughts?"`.
 1. **RACE**: 2–3 impossible premises race to the same real finish line ("A 1 g rocket vs something that doubles every minute: who reaches the Moon first?"). Every racer follows a real physics law with a real number; the code simulates the race exactly (lead changes, the winner, a real race clock), and Claude writes the commentary against that timeline. One lane per racer, a race ladder, LEAD CHANGE banners, a photo finish, and viewers vote the next match-up (`src/race/`, `pipeline/race/`).
 2. **CHARACTER**: a journey starring **Newt**, the channel's recurring test pilot (oversized gold helmet, logbook, running gags; `config/character.json`). He rides in the foreground and reacts: calm, amazed, terrified.
 3. **VIEWER QUESTIONS**: a journey answering the most-voted question from `community/questions.json`, credited on screen ("TODAY'S QUESTION · ASKED BY @name") and in the description. Add questions with `npm run questions -- add "What if ...?" --by @name --votes 12` (from YouTube comments). With no open question that day, the rotation moves on to the next series.
 
-Run one directly with `--format race|character|viewer|journey|documentary`. The channel name lives in `src/brand.json` (one place for the logo text, end card, prompts and descriptions).
+Run one directly with `--format race|life|character|viewer|journey|documentary`. The channel name lives in `src/brand.json` (one place for the logo text, end card, prompts and descriptions).
 
 Older formats, still available:
 - **journey** (default, ~9 min): one continuous first-person trip where one quantity never stops growing (your speed, your height, your depth…). Every ~35 s you pass a real landmark (a road sign, the clouds, the edge of space, the Moon, Mars, the Sun, the nearest star, a nebula, Andromeda…). A permanent readout shows the real value ("YOUR SPEED 99.99999 % of light speed", "FASTER THAN A RIFLE BULLET", "TO THE MOON 151,733 km") and, when it fits, a second clock ("AT HOME, IT IS THE YEAR 28,451", computed with real special relativity). Short, dry, funny italic captions carry the story.
@@ -55,7 +59,13 @@ output/2026-11-28-what-if-the-moon-disappeared/
 
    Paste the token it prints into `~/.config/outrun_physics/claude-token` (one line), then `chmod 600 ~/.config/outrun_physics/claude-token`. The tool passes it to `claude -p` and never prints it.
 
-2. That's it. Node packages are installed; Remotion downloads its own browser and ffmpeg.
+2. **The narration voice** (LIFE series), once: a small Python environment with Kokoro, plus its model files (~350 MB) in `~/.cache/kokoro-onnx` (`kokoro-v1.0.onnx`, `voices-v1.0.bin` from the kokoro-onnx GitHub release; already there on this Mac).
+
+   ```bash
+   python3.12 -m venv .venv.nosync && .venv.nosync/bin/pip install -r scripts/requirements-tts.txt
+   ```
+
+3. That's it. Node packages are installed; Remotion downloads its own browser and ffmpeg.
 
 ## Options
 
@@ -210,9 +220,9 @@ npm run schedule:uninstall
 
 - **Backup only.** Each agent checks GitHub at 10:00 and then every hour while the Mac is awake (once on waking, if it slept through):
   - today's cloud run **made it, or is still making it**: the Mac does nothing;
-  - it **failed**, or **never started by 11:30** (or GitHub can't be reached by then): the Mac makes it itself.
+  - it **failed**, or **never started by 12:00** (or GitHub can't be reached by then): the Mac makes it itself.
   
-  Each agent decides once a day. When the Mac makes one, it first pulls the topic history from GitHub (so it doesn't repeat the cloud's topics), and pushes its own history back afterwards. Its state is in `~/Library/Application Support/Outrun_Physics/state-*.json`.
+  If the Mac's own run fails (most often the Claude plan's usage limit, which resets after a few hours), the next hourly check tries again, up to 4 times a day. When the Mac makes one, it first pulls the topic history from GitHub (so it doesn't repeat the cloud's topics), and pushes its own history back afterwards. Its state is in `~/Library/Application Support/Outrun_Physics/state-*.json`.
 - **Two agents**, each its own macOS LaunchAgent and process:
   - the **video agent** `com.outrun_physics.make-video` runs `make-video --scheduled` and makes the big video in the rotation;
   - the **Shorts agent** `com.outrun_physics.make-shorts` runs `make-shorts --scheduled` and makes the daily race Short plus the Shorts cut from race videos (see "Shorts" above).

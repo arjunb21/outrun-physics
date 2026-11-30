@@ -12,8 +12,10 @@
 //  - failed, or never started by the deadline (daily time + 2 h) -> the Mac
 //    makes it itself, the same way it did before the cloud
 //  - GitHub can't be reached          -> it waits for the deadline, then makes it itself
-// Each agent decides once per day: after the cloud has made it or the Mac has
-// started making it, the hourly checks do nothing until tomorrow.
+// Each agent settles once per day: after the cloud has made it or the Mac has
+// made it, the hourly checks do nothing until tomorrow. If the Mac's own run
+// fails (most often the Claude plan's usage limit, which resets after a few
+// hours), the next hourly check tries again, up to MAX_TRIES times a day.
 // When the Mac makes it, it first pulls the topic history from GitHub (so it
 // doesn't repeat the cloud's topics) and pushes its own history back afterwards.
 //
@@ -30,6 +32,7 @@ const SCRIPT = '__SCRIPT__';
 const NAME = '__NAME__';
 const HOUR = Number('__HOUR__');
 const MINUTE = Number('__MINUTE__');
+const MAX_TRIES = 4;
 const DEADLINE_MIN = 120; // how long after the daily time the cloud gets to start (it starts at 10:23, retries at 10:53)
 const AGENT = NAME.startsWith('video') ? 'video' : 'shorts';
 const DRY = Boolean(process.env.HYPO_DRY_RUN);
@@ -73,11 +76,13 @@ const readState = () => {
 		return {};
 	}
 };
-const writeState = (decided) => fs.writeFileSync(STATE_FILE, JSON.stringify({date: today, decided, at: stamp()}));
+const writeState = (decided, tries = 0) => fs.writeFileSync(STATE_FILE, JSON.stringify({date: today, decided, tries, at: stamp()}));
 
 if (now < start && !DRY) process.exit(0); // an hourly check before the daily time: nothing to do yet
 const state = readState();
-if (state.date === today && !DRY) process.exit(0); // already decided today (quietly, so the log isn't spammed every hour)
+const triesToday = state.date === today ? (state.tries ?? (state.decided === 'mac' ? 1 : 0)) : 0;
+const settled = state.date === today && (state.decided === 'cloud' || state.decided === 'mac-made' || (state.decided === 'mac-failed' && triesToday >= MAX_TRIES) || state.decided === 'mac');
+if (settled && !DRY) process.exit(0); // already settled today (quietly, so the log isn't spammed every hour)
 
 // ---- ask GitHub how today's cloud run is doing
 const gh = (...args) => execFileSync('gh', args, {cwd: PROJECT, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000});
@@ -147,8 +152,8 @@ if (decision === 'cloud-made') {
 }
 
 // ---- the cloud didn't make it: make it here
-writeState('mac');
-log(`today's cloud ${AGENT}: ${status}${status === 'none' || status === 'unknown' ? ` by ${deadline.toLocaleTimeString('sv-SE').slice(0, 5)}` : ''}; making it on the Mac instead`);
+writeState('mac-running', triesToday + 1);
+log(`today's cloud ${AGENT}: ${status}${status === 'none' || status === 'unknown' ? ` by ${deadline.toLocaleTimeString('sv-SE').slice(0, 5)}` : ''}; making it on the Mac instead (try ${triesToday + 1} of ${MAX_TRIES})`);
 const git = (...args) => execFileSync('git', args, {cwd: PROJECT, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120_000});
 const HISTORY = ['topics-history.json', 'shorts-history.json'];
 try {
@@ -163,6 +168,8 @@ const out = fs.openSync(logFile, 'a');
 const child = spawn(process.execPath, [path.join(PROJECT, 'node_modules', 'tsx', 'dist', 'cli.mjs'), SCRIPT, '--scheduled'], {cwd: PROJECT, env, stdio: ['ignore', out, out]});
 child.on('close', (code) => {
 	log(`scheduled ${NAME} run finished with exit code ${code}`);
+	writeState(code === 0 ? 'mac-made' : 'mac-failed', triesToday + 1);
+	if (code !== 0 && triesToday + 1 < MAX_TRIES) log('it will try again at the next hourly check');
 	if (code === 0) {
 		try {
 			git('add', ...HISTORY);

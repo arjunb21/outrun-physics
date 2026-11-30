@@ -17,7 +17,7 @@
  *
  * Options:
  *   --topic "..."        use this topic instead of the contest
- *   --format journey|documentary
+ *   --format race|life|journey|documentary
  *   --storyboard f.json  skip the idea engine and render this storyboard (journey or documentary JSON)
  *   --quick              fast low-res preview (960x540, 30 fps) for testing
  *   --no-review          skip Claude's visual design review
@@ -174,7 +174,7 @@ const main = async () => {
 
 	// ----- which format -----
 	const sbJson = args.storyboard ? JSON.parse(fs.readFileSync(args.storyboard, 'utf8')) : null;
-	let format = sbJson ? (sbJson.format === 'race' ? 'race' : sbJson.format === 'journey' ? sbJson.series ?? 'journey' : 'documentary') : (run.format ?? args.format ?? cfg.format);
+	let format = sbJson ? (sbJson.format === 'race' ? 'race' : sbJson.format === 'life' ? 'life' : sbJson.format === 'journey' ? sbJson.series ?? 'journey' : 'documentary') : (run.format ?? args.format ?? cfg.format);
 	let askedBy: {name: string; question: string} | undefined = run.askedBy;
 	let questionId: string | undefined = run.questionId;
 	const fromRotation = format === 'rotation';
@@ -217,6 +217,12 @@ const main = async () => {
 	if (format === 'race') {
 		const {runRace} = await import('./race/run');
 		await runRace({run, saveState: () => saveState(run), topic: args.topic ?? run.topic, storyboardFile: args.storyboard, quick: args.quick ?? false, noReview: args['no-review'] ?? false, seed, t0, outputFolder, today, announce});
+		finishSeries();
+		return;
+	}
+	if (format === 'life') {
+		const {runLife} = await import('./life/run');
+		await runLife({run, saveState: () => saveState(run), topic: args.topic ?? run.topic, storyboardFile: args.storyboard, quick: args.quick ?? false, noReview: args['no-review'] ?? false, seed, t0, outputFolder, today, announce});
 		finishSeries();
 		return;
 	}

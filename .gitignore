@@ -13,3 +13,4 @@ out
 .claude/skills
 bundle
 *.opv
+.venv.nosync

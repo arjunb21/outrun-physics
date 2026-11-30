@@ -1,0 +1,8 @@
+# The free Kokoro voice for the LIFE series' narration (scripts/tts_kokoro.py).
+# Mac: python3.12 -m venv .venv.nosync && .venv.nosync/bin/pip install -r scripts/requirements-tts.txt
+kokoro-onnx==0.4.9
+onnxruntime==1.32.0
+soundfile==0.14.0
+numpy==2.5.5
+espeakng-loader==0.2.4
+phonemizer-fork==3.3.2
