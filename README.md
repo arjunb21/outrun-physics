@@ -2,7 +2,7 @@
 
 This tool makes a finished "What if…?" video for the **Outrun Physics** YouTube channel with one command, and gives you a ready-to-upload folder.
 
-**The big video alternates every day between two series** (setting `format: "rotation"`, the default; `"rotation": ["race", "life"]`). Today's series comes from the date (2026-12-01 was a race day), so the cloud and the Mac always agree. The other series below can be put back in the list.
+**The big video alternates every day between two series** (setting `format: "rotation"`, the default; `"rotation": ["race", "life"]`). Today's series comes from the date (2026-12-01 was the first life day, 2026-12-02 a race day), so the cloud and the Mac always agree. The other series below can be put back in the list.
 
 **No music** (since 2026-11-30): the beat, the synth chords and music files are off (`"audio": {"music": false}`); sound effects and ambience stay.
 

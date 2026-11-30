@@ -24,21 +24,24 @@ export type PlannedScene = {scene: LifeScene; index: number; start: number; end:
 /** Narration ids: "hook", "s03b01", "ask" */
 export const beatId = (si: number, bi: number) => `s${String(si).padStart(2, '0')}b${String(bi).padStart(2, '0')}`;
 
-/** Split a line into caption chunks of at most ~42 characters, timed by length. */
-const captionChunks = (text: string, start: number, dur: number): Caption[] => {
-	const parts: string[] = [];
-	let cur = '';
-	for (const w of text.trim().split(/\s+/)) {
-		if (cur && (cur + ' ' + w).length > 42) {
-			parts.push(cur);
-			cur = w;
-		} else cur = cur ? `${cur} ${w}` : w;
-		if (/[.!?]$/.test(w) && cur.length > 18) {
-			parts.push(cur);
-			cur = '';
-		}
+/** Split a line into caption chunks: whole sentences, and a long sentence split
+ * at a comma (or near its middle), so no caption stops mid-phrase. Each chunk is
+ * at most ~78 characters (two lines on screen), timed by its length. */
+const MAX_CAP = 78;
+const splitLong = (s: string): string[] => {
+	if (s.length <= MAX_CAP) return [s];
+	const mid = s.length / 2;
+	const cuts = [...s.matchAll(/[,;:—–] /g)].map((m) => m.index! + 1);
+	let cut = cuts.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0];
+	if (cut === undefined || Math.abs(cut - mid) > s.length * 0.3) {
+		const spaces = [...s.matchAll(/ /g)].map((m) => m.index!);
+		cut = spaces.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0] ?? Math.round(mid);
 	}
-	if (cur) parts.push(cur);
+	return [...splitLong(s.slice(0, cut).trim()), ...splitLong(s.slice(cut).trim())];
+};
+const captionChunks = (text: string, start: number, dur: number): Caption[] => {
+	const sentences = text.trim().match(/[^.!?]+[.!?]+["')]*|[^.!?]+$/g) ?? [text];
+	const parts = sentences.map((x) => x.trim()).filter(Boolean).flatMap(splitLong);
 	const total = parts.reduce((s, p) => s + p.length, 0);
 	let t = start;
 	return parts.map((p) => {

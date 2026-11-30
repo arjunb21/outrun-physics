@@ -106,7 +106,7 @@ const Pop: React.FC<{text: string; t: number; x: number; y: number}> = ({text, t
 			<svg width={660} height={440} viewBox="-330 -220 660 440" style={{position: 'absolute', inset: 0}}>
 				<polygon points={pts} fill={SUN} stroke={LINK} strokeWidth={7} strokeLinejoin="round" />
 			</svg>
-			<AuditText kind="pop" color={LINK} style={{position: 'relative', fontFamily: LFONT, fontWeight: 700, fontSize: Math.min(96, 1100 / Math.max(5, text.length)), color: LINK, textAlign: 'center', maxWidth: 420, lineHeight: 1, WebkitTextStroke: '0px', textTransform: 'uppercase'}}>
+			<AuditText kind="pop" color={LINK} style={{position: 'relative', fontFamily: LFONT, fontWeight: 700, fontSize: Math.min(84, 820 / Math.max(5, text.length)), color: LINK, textAlign: 'center', maxWidth: 420, lineHeight: 1, WebkitTextStroke: '0px', textTransform: 'uppercase'}}>
 				{text}
 			</AuditText>
 		</div>
@@ -165,7 +165,7 @@ const SceneView: React.FC<{sb: LifeStoryboard; ps: PlannedScene; plan: LifePlan;
 						</g>
 					))}
 					{dog ? (
-						<g transform={`translate(${heroPos.x + (others.length ? 240 : -300)} ${FLOOR_Y}) scale(1.7)`}>
+						<g transform={`translate(${others.length ? heroPos.x + 240 : Math.min(1700, heroPos.x + 330)} ${FLOOR_Y}) scale(1.7)`}>
 							<Dog t={t} seed={ps.index} />
 						</g>
 					) : null}
@@ -203,15 +203,15 @@ const TitleCard: React.FC<{sb: LifeStoryboard; plan: LifePlan; t: number; hideTe
 	return (
 		<AbsoluteFill>
 			<svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{position: 'absolute', inset: 0}}>
-				<Place setting="bedroom" clock={first.setting === 'bedroom' ? first.clock : '6:45 AM'} t={t} id="title" />
-				<g transform={`translate(${wake ? 560 : 430} ${wake ? FLOOR_Y : FLOOR_Y - 150}) scale(${FIG_SCALE})`}>
-					<Stickman pose={wake ? 'shocked' : 'sleep'} face={wake ? 'starry' : 'sleepy'} who="hero" accessory={sb.life.accessory} t={t} />
+				<Place setting={first.setting} clock={first.clock} t={t} id="title" />
+				<g transform={`translate(1480 ${FLOOR_Y}) scale(${FIG_SCALE})`}>
+					<Stickman pose={wake ? 'shocked' : 'slump'} face={wake ? 'starry' : 'sleepy'} who="hero" accessory={sb.life.accessory} t={t} />
 				</g>
 			</svg>
 			<AbsoluteFill style={{background: `rgba(31,29,36,${(0.35 * k).toFixed(3)})`}} />
 			{!hideText ? (
-				<div style={{position: 'absolute', left: 0, right: 0, top: 150, display: 'flex', justifyContent: 'center', transform: `scale(${(0.7 + 0.3 * k).toFixed(3)})`, opacity: k}}>
-					<AuditText kind="title" color={LINK} style={{fontFamily: LFONT, fontWeight: 700, fontSize: 104, color: LINK, background: SUN, border: `8px solid ${LINK}`, borderRadius: 36, padding: '18px 54px', maxWidth: 1600, textAlign: 'center', lineHeight: 1.05, textWrap: 'balance', boxShadow: `0 12px 0 ${LINK}`, transform: 'rotate(-1.5deg)'}}>
+				<div style={{position: 'absolute', left: 90, width: 1060, top: 200, display: 'flex', justifyContent: 'flex-start', transform: `scale(${(0.7 + 0.3 * k).toFixed(3)})`, transformOrigin: '30% 50%', opacity: k}}>
+					<AuditText kind="title" color={LINK} style={{fontFamily: LFONT, fontWeight: 700, fontSize: 100, color: LINK, background: SUN, border: `8px solid ${LINK}`, borderRadius: 36, padding: '22px 50px', maxWidth: 1060, textAlign: 'center', lineHeight: 1.05, textWrap: 'balance', boxShadow: `0 12px 0 ${LINK}`, transform: 'rotate(-1.5deg)'}}>
 						{sb.life.question}
 					</AuditText>
 				</div>

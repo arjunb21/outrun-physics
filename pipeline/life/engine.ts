@@ -69,6 +69,7 @@ const RULES = `RULES
 - Each beat is 1-2 short sentences (at most 35 words) that the picture acts out: pick the pose, face and prop that show it. Vary them; never the same pose three beats in a row.
 - Use the others, bubbles (very short, punchy: at most 6 words), board text (a formula, a list, a note; at most 6 words) and pops (big moments only: at most one per scene) to make every scene visual.
 - Story: hook in the first line ("...and something is very wrong."), then escalate from small funny wins to huge consequences, a downside or problem in the middle, a clever turn, and a satisfying or funny ending. Promise a payoff early and pay it off. Callbacks are good.
+- The narration must match the pictures: a time said aloud matches the scene's clock, and when a line talks about other people, show them as others.
 - Any real science, maths or history mentioned must be correct.
 - No real people, celebrities, brands, products or copyrighted characters. The bully is a cartoon, never cruel. Nothing dangerous to copy. Kid-friendly (13+).
 - The comment question ("ask") invites viewers to answer: "What would YOU do with ___?"`;

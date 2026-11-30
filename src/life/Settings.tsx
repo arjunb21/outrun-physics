@@ -20,7 +20,7 @@ export const BOARD: Record<Setting, BoardSpot> = {
 	bedroom: {x: 1240, y: 250, w: 300, h: 190, style: 'paper'},
 	bathroom: {x: 760, y: 170, w: 400, h: 300, style: 'white'},
 	kitchen: {x: 1450, y: 270, w: 270, h: 200, style: 'paper'},
-	street: {x: 1360, y: 140, w: 420, h: 220, style: 'sign'},
+	street: {x: 420, y: 100, w: 440, h: 180, style: 'sign'},
 	bus: {x: 760, y: 70, w: 400, h: 90, style: 'screen'},
 	classroom: {x: 480, y: 120, w: 960, h: 420, style: 'white'},
 	hallway: {x: 1220, y: 210, w: 380, h: 250, style: 'paper'},
@@ -30,7 +30,7 @@ export const BOARD: Record<Setting, BoardSpot> = {
 	library: {x: 760, y: 90, w: 400, h: 120, style: 'sign'},
 	office: {x: 1300, y: 220, w: 340, h: 230, style: 'paper'},
 	stage: {x: 560, y: 90, w: 800, h: 380, style: 'screen'},
-	park: {x: 1420, y: 330, w: 340, h: 170, style: 'sign'},
+	park: {x: 900, y: 360, w: 320, h: 160, style: 'sign'},
 	newsroom: {x: 1060, y: 130, w: 720, h: 400, style: 'screen'},
 };
 
@@ -108,6 +108,7 @@ const WallClock: React.FC<{x: number; y: number; hour: number}> = ({x, y, hour})
 	return (
 		<g>
 			<circle cx={x} cy={y} r={48} fill="#fff" {...line} />
+			{[0, 1, 2, 3].map((k) => <line key={k} x1={x + Math.sin((k * Math.PI) / 2) * 36} y1={y - Math.cos((k * Math.PI) / 2) * 36} x2={x + Math.sin((k * Math.PI) / 2) * 44} y2={y - Math.cos((k * Math.PI) / 2) * 44} stroke={INK} strokeWidth={4} />)}
 			{hand(h * 30 + m * 0.5, 26, 7)}
 			{hand(m * 6, 38, 4)}
 			<circle cx={x} cy={y} r={5} fill={INK} />
@@ -327,9 +328,15 @@ export const Place: React.FC<{setting: Setting; clock: string; t: number; id: st
 				<g>
 					<Floor wall="#cad2c5" floor="#52796f" />
 					<Window x={140} y={160} w={360} h={320} hour={hour} id={id} t={t} />
-					{[0, 1].map((i) => <rect key={i} x={700 + i * 220} y={200 + (i % 2) * 30} width={170} height={130} fill="#fff" {...line} />)}
+					{[0, 1].map((i) => (
+						<g key={i}>
+							<rect x={700 + i * 220} y={200 + (i % 2) * 30} width={170} height={130} fill="#fff" {...line} />
+							<circle cx={785 + i * 220} cy={300 + (i % 2) * 30} r={14} fill="#f2b705" {...line} strokeWidth={3} />
+							{[0, 1, 2].map((k) => <line key={k} x1={725 + i * 220} x2={845 + i * 220} y1={230 + k * 16 + (i % 2) * 30} y2={230 + k * 16 + (i % 2) * 30} stroke="#9aa0a6" strokeWidth={4} />)}
+						</g>
+					))}
 					<rect x={1280} y={200} width={380} height={270} fill="#fff9db" {...line} />
-					<rect x={1120} y={FLOOR_Y - 190} width={700} height={150} fill="#6f4518" {...line} />
+					<Desk x={1120} y={FLOOR_Y - 190} w={700} />
 				</g>
 			);
 		case 'stage':
