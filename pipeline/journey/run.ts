@@ -42,6 +42,9 @@ export type JourneyRunContext = {
 	/** LIFE series: extra instructions for the writer, and an earlier script to build on */
 	notes?: string;
 	extend?: string;
+	/** LIFE series: "explainer" and its fact sheet file */
+	kind?: 'day' | 'explainer';
+	facts?: string;
 };
 
 /** ~12 moments: the hook, the sting, and captions spread across the trip. */

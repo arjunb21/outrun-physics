@@ -26,7 +26,7 @@ const writerSchema = z.object({
 	life: z.object({
 		question: z.string().min(10).max(90),
 		thumbnailText: z.string().min(2).max(24),
-		age: z.number().int().min(5).max(99),
+		age: z.number().int().min(5).max(99).optional(),
 		accessory: z.enum(ACCESSORIES),
 		hook: z.string().min(20).max(220),
 		scenes: z.array(writerScene).min(8).max(18),
@@ -81,6 +81,19 @@ const RULES = `RULES
 - No real people, celebrities, brands, products or copyrighted characters. The bully is a cartoon, never cruel. Nothing dangerous to copy. Kid-friendly (13+).
 - The comment question ("ask") invites viewers to answer: "What would YOU do with ___?"`;
 
+const EXPLAINER_SYSTEM = `You write narrated cartoon EXPLAINERS for the YouTube channel "${BRAND.name}": a real story told by a warm, lively narrator, acted out by a stickman hero ("you", the curious viewer) and generic stick figures, drawn from a fixed catalog. Clear enough for a curious 13-year-old, accurate enough for a mathematician. You never invent facts.`;
+
+const EXPLAINER_RULES = `RULES
+- ACCURACY FIRST: use ONLY facts from the FACT SHEET below (and standard school maths). Never invent dates, numbers, quotes, names or details. Quotes must be word for word from the sheet and credited. Where the sheet says something is unconfirmed or still open, say so plainly.
+- Be honest about status: the proof is written in Lean and has been checked by computer and by named experts, but no full human-readable proof or peer review exists yet, and the prize is not decided. Never say "solved, case closed".
+- REAL PEOPLE are named only in the narration. They are NEVER drawn: the drawn figures are "you" plus generic others (teacher, scientist, reporter, crowd...). No logos.
+- Narration in a friendly mix of second person ("imagine you...") and storytelling, present tense where it helps. ${WORDS} in total, about 8.5-9 minutes read aloud.
+- Write for the ear: short sentences, "!" for excitement, "..." for suspense, questions to the viewer; a delivery on every line.
+- Structure: a hook; what primes are and why they're mysterious; the zeta function and its zeros (simply: a machine that turns numbers into numbers, with special inputs where it outputs zero); the critical line and the hypothesis; why it matters; 160+ years of attempts and the 10 trillion checked zeros; the August 2026 Claude experiment; how Alpöge and Claude found the proof (October to November 2026); what the proof does (GRH for Dirichlet L-functions, Weil conjectures idea, the giant Lean files); how it was checked; reactions; what's still open (human-readable proof, peer review, prize rules, a possible human proof); a closing thought about AI and mathematics. 12-16 scenes, 3-6 beats each.
+- Each scene has "when" (a year or date card, e.g. "1859", "1900", "AUGUST 2026", "20 NOV 2026", "TODAY") and no "clock". Pick settings that fit (classroom, lecture, library, lab, office, newsroom, stage, bedroom at night for late work...).
+- Use the board for the maths, written plainly (at most 6 words or a short formula), e.g. "ζ(s) = 1 + 1/2^s + 1/3^s + ...", "Re(s) = 1/2", "17,000,000 lines of Lean". Write "zeta" in the narration, never the symbol.
+- Pick each scene's music mood from what happens in it.`;
+
 const pickTopic = async (o: {topic?: string; runDir: string}): Promise<LifePitch> => {
 	if (o.topic)
 		return {question: o.topic, premise: o.topic, bestMoments: [], keywords: o.topic.toLowerCase().split(/\W+/).filter((w) => w.length > 3).slice(0, 6), scores: {hook: 8, comedy: 8, story: 8, visual: 8}};
@@ -107,8 +120,8 @@ const pickTopic = async (o: {topic?: string; runDir: string}): Promise<LifePitch
 	return ranked[0];
 };
 
-const toStoryboard = (w: Written, seed: number): LifeStoryboard =>
-	lifeStoryboardSchema.parse({format: 'life', meta: {...w.meta, seed}, life: {...w.life}});
+const toStoryboard = (w: Written, seed: number, kind: 'day' | 'explainer' = 'day'): LifeStoryboard =>
+	lifeStoryboardSchema.parse({format: 'life', meta: {...w.meta, seed}, life: {...w.life, kind}});
 
 /** The script as plain text with times, for the critic. */
 export const lifeText = (sb: LifeStoryboard) => {
@@ -116,7 +129,7 @@ export const lifeText = (sb: LifeStoryboard) => {
 	const mm = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 	const lines = [`TITLE CARD: ${sb.life.question}`, `[0:00] NARRATOR: ${sb.life.hook}`];
 	for (const s of p.scenes) {
-		lines.push(`\n== ${s.scene.clock} · ${s.scene.title} (${s.scene.setting})`);
+		lines.push(`\n== ${[s.scene.when, s.scene.clock, s.scene.title].filter(Boolean).join(' · ')} (${s.scene.setting})`);
 		for (const b of s.beats) {
 			const x = b.beat;
 			const extras = [
@@ -133,11 +146,11 @@ export const lifeText = (sb: LifeStoryboard) => {
 	return `${lines.join('\n')}\n\nTotal: ${p.words} words, about ${mm(p.totalSec)}.`;
 };
 
-const writeValid = async (o: {name: string; prompt: string; seed: number}): Promise<{w: Written; sb: LifeStoryboard}> => {
+const writeValid = async (o: {name: string; prompt: string; seed: number; system?: string; kind?: 'day' | 'explainer'}): Promise<{w: Written; sb: LifeStoryboard}> => {
 	let prompt = o.prompt;
 	for (let attempt = 1; attempt <= 3; attempt++) {
-		const w = await askJson({name: attempt === 1 ? o.name : `${o.name}-fix${attempt - 1}`, system: SYSTEM, prompt, schema: writerSchema});
-		const sb = toStoryboard(w, o.seed);
+		const w = await askJson({name: attempt === 1 ? o.name : `${o.name}-fix${attempt - 1}`, system: o.system ?? SYSTEM, prompt, schema: writerSchema});
+		const sb = toStoryboard(w, o.seed, o.kind);
 		const problems = checkLife(sb);
 		if (!problems.length || attempt === 3) {
 			problems.forEach((p) => log.warn(`Script: ${p}`));
@@ -151,8 +164,14 @@ const writeValid = async (o: {name: string; prompt: string; seed: number}): Prom
 
 export type LifeIdea = {pitch: LifePitch; storyboard: LifeStoryboard; critiques: Critique[]};
 
-export const runLifeEngine = async (o: {topic?: string; runDir: string; seed: number; notes?: string; extend?: LifeStoryboard}): Promise<LifeIdea> => {
+const factCheckSchema = z.object({
+	problems: z.array(z.object({line: z.string().max(400), issue: z.string().max(400), fix: z.string().max(400)})).max(40),
+	verdict: z.string().max(600),
+});
+
+export const runLifeEngine = async (o: {topic?: string; runDir: string; seed: number; notes?: string; extend?: LifeStoryboard; kind?: 'day' | 'explainer'; facts?: string}): Promise<LifeIdea> => {
 	const cfg = loadConfig();
+	if (o.kind === 'explainer') return runExplainer({...o, topic: o.topic ?? 'Explainer'});
 	log.step('Life: choosing the topic');
 	const pitch = await pickTopic(o);
 	log.ok(`Topic: ${pitch.question}`);
@@ -182,4 +201,43 @@ export const runLifeEngine = async (o: {topic?: string; runDir: string; seed: nu
 	}
 	save(o.runDir, 'life-critiques.json', critiques);
 	return {pitch, storyboard: best!.sb, critiques};
+};
+
+/** An explainer of a real story, written only from a fact sheet, then fact-checked against it. */
+const runExplainer = async (o: {topic: string; runDir: string; seed: number; notes?: string; facts?: string}): Promise<LifeIdea> => {
+	if (!o.facts) throw new Error('An explainer needs a fact sheet: --facts path/to/facts.md');
+	const pitch: LifePitch = {question: o.topic, premise: o.topic, bestMoments: [], keywords: o.topic.toLowerCase().split(/\W+/).filter((w) => w.length > 3).slice(0, 8), scores: {hook: 8, comedy: 6, story: 8, visual: 7}};
+	const base = `${CATALOG}\n\n${EXPLAINER_RULES}\n\nTODAY'S EXPLAINER: ${o.topic}\n${o.notes ? `\nThe channel owner asked for: ${o.notes}\n` : ''}\nFACT SHEET (the only source of facts):\n${o.facts}\n\nWrite the whole explainer. An honest, clickable title under 70 characters (no false claims); slug in lowercase-with-dashes; a 1-2 sentence summary; "question" is the title card's question; "thumbnailText" 2-4 big words; no "age".`;
+	log.step('Explainer: writing the script');
+	let cur = await writeValid({name: 'explainer-script', prompt: base, seed: o.seed, system: EXPLAINER_SYSTEM, kind: 'explainer'});
+	const critiques: Critique[] = [];
+	const c = await askJson({
+		name: 'life-critic',
+		system: 'You are a tough YouTube script editor for narrated educational animation. You judge whether a curious teenager would watch to the end and come away understanding. Be specific.',
+		prompt: `Here is the full explainer as it will play:\n\n${lifeText(cur.sb)}\n\nScore it 1-10 (hook, clarity of the maths, story, pacing, visual variety). List boring parts, best moments, concrete fixes.`,
+		schema: criticSchema,
+	});
+	critiques.push(c);
+	log.info(`Critic score: ${c.score}/10 — ${c.verdict.slice(0, 160)}`);
+	// fact-check against the sheet, then fix (twice at most)
+	for (let round = 1; round <= 2; round++) {
+		const fc = await askJson({
+			name: `explainer-factcheck${round}`,
+			system: 'You are a meticulous fact-checker. You compare a script with its fact sheet and list every claim that is not supported by the sheet (or by standard school maths), every quote not word for word, every overstatement of the proof\'s status, and every real person drawn as a character.',
+			prompt: `FACT SHEET:\n${o.facts}\n\nSCRIPT:\n${lifeText(cur.sb)}\n\nList every problem (the line, the issue, the fix). An empty list means the script is accurate.`,
+			schema: factCheckSchema,
+		});
+		save(o.runDir, `explainer-factcheck${round}.json`, fc);
+		log.info(`Fact-check ${round}: ${fc.problems.length} problem(s) — ${fc.verdict.slice(0, 160)}`);
+		if (!fc.problems.length) break;
+		cur = await writeValid({
+			name: `explainer-fix${round}`,
+			seed: o.seed,
+			system: EXPLAINER_SYSTEM,
+			kind: 'explainer',
+			prompt: `${base}\n\nCurrent script:\n${JSON.stringify(cur.w)}\n\nThe editor's notes (${c.score}/10): ${c.fixes.join(' | ')}\n\nThe FACT-CHECKER found these problems; fix every one, keep everything else:\n${fc.problems.map((p) => `- "${p.line}": ${p.issue} -> ${p.fix}`).join('\n')}\n\nReturn the complete corrected script.`,
+		});
+	}
+	save(o.runDir, 'life-critiques.json', critiques);
+	return {pitch, storyboard: cur.sb, critiques};
 };

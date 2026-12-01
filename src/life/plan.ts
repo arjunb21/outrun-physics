@@ -85,7 +85,7 @@ export const planLife = (sb: LifeStoryboard) => {
 	narration.push({id: 'ask', at: ask.voiceAt, text: L.ask, delivery: 'excited'});
 	const endCardStart = ask.end;
 	const totalSec = endCardStart + END_CARD_SEC;
-	const chapters = [{t: 0, label: 'The wake-up'}, ...scenes.map((s) => ({t: s.start, label: `${s.scene.clock} · ${s.scene.title}`}))];
+	const chapters = [{t: 0, label: L.kind === 'explainer' ? 'The question' : 'The wake-up'}, ...scenes.map((s) => ({t: s.start, label: [s.scene.when ?? (L.kind === 'explainer' ? undefined : s.scene.clock), s.scene.title].filter(Boolean).join(' · ')}))];
 	const sceneAt = (x: number) => scenes.find((s) => x >= s.start && x < s.end) ?? null;
 	const beatAt = (s: PlannedScene, x: number) => s.beats.find((b) => x >= b.start && x < b.end) ?? (x < s.beats[0].start ? s.beats[0] : s.beats[s.beats.length - 1]);
 	const words = [L.hook, ...L.scenes.flatMap((s) => s.beats.map((b) => b.line)), L.ask].join(' ').split(/\s+/).length;
@@ -110,7 +110,7 @@ export const checkLife = (sb: LifeStoryboard): string[] => {
 		const [h, m] = c.replace(/ (AM|PM)$/, '').split(':').map(Number);
 		return ((h % 12) + (c.endsWith('PM') ? 12 : 0)) * 60 + m;
 	};
-	for (let i = 1; i < sb.life.scenes.length; i++) if (!sb.life.scenes[i].when && toMin(sb.life.scenes[i].clock) < toMin(sb.life.scenes[i - 1].clock)) out.push(`Scene "${sb.life.scenes[i].id}" (${sb.life.scenes[i].clock}) is earlier than the scene before it; the day must move forward.`);
+	for (let i = 1; i < sb.life.scenes.length; i++) if (!sb.life.scenes[i].when && sb.life.scenes[i].clock && sb.life.scenes[i - 1].clock && toMin(sb.life.scenes[i].clock!) < toMin(sb.life.scenes[i - 1].clock!)) out.push(`Scene "${sb.life.scenes[i].id}" (${sb.life.scenes[i].clock}) is earlier than the scene before it; the day must move forward.`);
 	const lines = sb.life.scenes.flatMap((s) => s.beats);
 	const long = lines.filter((b) => b.line.split(/\s+/).length > 42);
 	if (long.length) out.push(`${long.length} line(s) are longer than 42 words; split them into separate beats.`);

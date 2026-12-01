@@ -92,7 +92,7 @@ export const sceneSchema = z.object({
 	id: z.string().regex(/^[a-z0-9-]+$/).max(40),
 	setting: z.enum(SETTINGS),
 	/** The time of day shown in the corner, e.g. "7:02 AM" */
-	clock: z.string().regex(/^\d{1,2}:\d{2} (AM|PM)$/),
+	clock: z.string().regex(/^\d{1,2}:\d{2} (AM|PM)$/).optional(),
 	/** Chapter name for YouTube, e.g. "Breakfast" */
 	title: short(40),
 	/** A jump in time shown before the clock, e.g. "ONE WEEK LATER" or "AGE 14" (optional; the clock restarts after a jump) */
@@ -114,6 +114,8 @@ export const lifeStoryboardSchema = z.object({
 		question: short(90),
 		/** 2-4 big words for the thumbnail, e.g. "1000 IQ" */
 		thumbnailText: short(24),
+		/** "day": a day in the life (the default); "explainer": a narrated explainer of a real story (years instead of clock times) */
+		kind: z.enum(['day', 'explainer']).default('day'),
 		/** The hero's age at the start, shown on the title card */
 		age: z.number().int().min(5).max(99).optional(),
 		/** The hero's look for the whole video */

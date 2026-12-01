@@ -49,7 +49,7 @@ const writeLifeMetadata = async (sb: LifeStoryboard): Promise<UploadMetadata> =>
 	const m = await askJson({
 		name: 'metadata',
 		system: `You write honest, clickable YouTube packaging for "${BRAND.name}". This video is a narrated cartoon: a stickman's day at school after one impossible change.`,
-		prompt: `Video: ${sb.meta.title}\nPremise: ${sb.life.question}\nSummary: ${sb.meta.summary}\nScenes: ${sb.life.scenes.map((s) => `${s.clock} ${s.title}`).join(', ')}\n\nWrite: 3 titles under 70 characters ("What If You Woke Up With ___?" style and two other angles, no clickbait lies); an opening paragraph (2-3 sentences, second person, intriguing, no spoiler of the ending); 15-25 lowercase tags; 2-4 hashtags.`,
+		prompt: `Video: ${sb.meta.title}\nPremise: ${sb.life.question}\nSummary: ${sb.meta.summary}\nScenes: ${sb.life.scenes.map((s) => [s.when, s.clock, s.title].filter(Boolean).join(' ')).join(', ')}\n\nWrite: 3 titles under 70 characters (${sb.life.kind === 'explainer' ? `the first exactly "${sb.meta.title}", then two other honest angles; never claim more than the video says` : '"What If You Woke Up With ___?" style and two other angles'}, no clickbait lies); an opening paragraph (2-3 sentences, second person, intriguing, no spoiler of the ending); 15-25 lowercase tags; 2-4 hashtags.`,
 		schema: z.object({titles: z.array(z.string().min(10).max(100)).length(3), opening: z.string().min(60).max(700), tags: z.array(z.string().min(2).max(40)).min(10).max(30), hashtags: z.array(z.string().regex(/^#[A-Za-z0-9]+$/)).min(2).max(4)}),
 	});
 	return {titles: m.titles, description: lifeDescription(sb, m.opening, m.hashtags), tags: m.tags};
@@ -72,7 +72,7 @@ export const runLife = async (ctx: JourneyRunContext) => {
 		const ready = await claudeCliReady();
 		if (!ready.ok && (process.env.HYPO_LLM_PROVIDER || cfg.llm.provider) === 'claude-cli') throw new LlmAuthError(`Claude Code (claude -p) is not ready: ${ready.message}`);
 		const extend = ctx.extend ? lifeStoryboardSchema.parse(JSON.parse(fs.readFileSync(ctx.extend, 'utf8'))) : undefined;
-		idea = await runLifeEngine({topic: ctx.topic, runDir: run.dir, seed: ctx.seed, notes: ctx.notes, extend});
+		idea = await runLifeEngine({topic: ctx.topic, runDir: run.dir, seed: ctx.seed, notes: ctx.notes, extend, kind: ctx.kind, facts: ctx.facts ? fs.readFileSync(ctx.facts, 'utf8') : undefined});
 		sb = idea.storyboard;
 		run.done.push('idea');
 	}
@@ -158,6 +158,11 @@ export const runLife = async (ctx: JourneyRunContext) => {
 		log.warn(`Metadata step failed (${(e as Error).message}); using a simple fallback`);
 		meta = {titles: [sb.meta.title, sb.meta.title, sb.meta.title], description: lifeDescription(sb, sb.meta.summary, ['#whatif', '#animation']), tags: ['what if', 'animation', 'stickman', 'story', 'school']};
 	}
+	// an explainer lists the sources its fact sheet was read from (not the ones marked "not read")
+	if (ctx.facts) {
+		const urls = fs.readFileSync(ctx.facts, 'utf8').split('\n').filter((l) => /https?:\/\//.test(l) && !/not read/i.test(l)).map((l) => l.replace(/^[-*]\s*/, '').trim());
+		if (urls.length) meta.description += `\n\nSources:\n${urls.join('\n')}`;
+	}
 	const c = idea?.critiques ?? [];
 	writePack({
 		folder,
@@ -166,7 +171,7 @@ export const runLife = async (ctx: JourneyRunContext) => {
 		chapters: mergeChapters(plan.chapters, plan.totalSec),
 		meta,
 		summary: `# ${sb.meta.title}\n\n${sb.meta.summary}\n\n## How it was made\n- Format: LIFE (a narrated stickman day: ${sb.life.question})\n- Topic: ${idea ? idea.pitch.premise : 'script supplied by hand'}\n- Critic scores: ${c.length ? c.map((x) => `${x.score}/10`).join(' → ') : 'n/a'}\n- Narration: ${plan.words} words, read by the Kokoro voice (${cfg.life.voice}, speed ${cfg.life.speed})\n- Visual QA: ${qa.issues.length} issue(s)${review ? `; design review ${review.score}/10` : ''}\n- Final checks: ${final.problems.length ? final.problems.join('; ') : 'all passed'}\n- Audio: ${final.loudness ? `${final.loudness.lufs} LUFS` : 'n/a'}, ${cfg.life.music ? 'light mood music' : 'no music'}\n`,
-		after: 'An animated what-if story. Written with AI assistance and narrated by a computer voice; every drawing is made in code.',
+		after: sb.life.kind === 'explainer' ? 'An animated explainer. Written with AI assistance (Claude) from the sources above and narrated by a computer voice; every drawing is made in code. Real people are named, never drawn.' : 'An animated what-if story. Written with AI assistance and narrated by a computer voice; every drawing is made in code.',
 	});
 	if (!ctx.quick) addToHistory({date: ctx.today(), title: sb.meta.title, slug: sb.meta.slug, keywords: idea?.pitch.keywords ?? sb.life.question.toLowerCase().split(/\W+/).filter((w) => w.length > 3), folder});
 	run.done.push('finished');

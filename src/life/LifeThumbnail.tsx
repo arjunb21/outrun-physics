@@ -23,7 +23,7 @@ export const LifeThumbnail: React.FC<LifeThumbnailProps> = ({storyboard}) => {
 		<AbsoluteFill style={{background: '#fff'}}>
 			<div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, transform: 'scale(0.6667)', transformOrigin: '0 0'}}>
 				<svg width={1920} height={1080} viewBox="0 0 1920 1080">
-					<Place setting={scene.setting} clock={scene.clock} t={1} id="thumb" />
+					<Place setting={scene.setting} clock={scene.clock ?? '12:00 PM'} t={1} id="thumb" />
 					<rect width={1920} height={1080} fill="rgba(31,29,36,0.25)" />
 					<g transform="translate(1270 540)">
 						<polygon points={pts} fill={SUN} stroke={LINK} strokeWidth={10} strokeLinejoin="round" />
@@ -33,7 +33,7 @@ export const LifeThumbnail: React.FC<LifeThumbnailProps> = ({storyboard}) => {
 					</g>
 				</svg>
 				<div style={{position: 'absolute', left: 820, top: 300, width: 900, height: 480, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', transform: 'rotate(-5deg)'}}>
-					<div style={{fontFamily: LFONT, fontWeight: 700, fontSize: 64, color: LINK, letterSpacing: '0.06em'}}>WHAT IF…</div>
+					<div style={{fontFamily: LFONT, fontWeight: 700, fontSize: 64, color: LINK, letterSpacing: '0.06em'}}>{L.kind === 'explainer' ? 'EXPLAINED' : 'WHAT IF…'}</div>
 					<div style={{fontFamily: LFONT, fontWeight: 700, fontSize: Math.min(210, 1500 / Math.max(4, L.thumbnailText.length)), color: LINK, lineHeight: 0.95, textAlign: 'center', textTransform: 'uppercase'}}>{L.thumbnailText}</div>
 				</div>
 			</div>

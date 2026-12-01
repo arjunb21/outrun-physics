@@ -32,7 +32,7 @@ export const BOARD: Record<Setting, BoardSpot> = {
 	stage: {x: 560, y: 90, w: 800, h: 380, style: 'screen'},
 	park: {x: 880, y: 120, w: 340, h: 150, style: 'sign'},
 	newsroom: {x: 1060, y: 200, w: 720, h: 330, style: 'screen'},
-	lecture: {x: 300, y: 90, w: 1320, h: 330, style: 'chalk'},
+	lecture: {x: 300, y: 150, w: 1320, h: 300, style: 'chalk'},
 };
 
 /** Places where the figures sit at a desk or table when they sit. */
@@ -381,10 +381,10 @@ export const Place: React.FC<{setting: Setting; clock: string; t: number; id: st
 				<g>
 					<Floor wall="#b08968" floor="#7f5539" boards />
 					<rect x={0} y={0} width={W} height={60} fill="#5e3b23" />
-					<rect x={270} y={70} width={1380} height={380} rx={10} fill="#5e3b23" {...line} />
-					<rect x={300} y={90} width={1320} height={330} fill="#2f3e46" {...line} />
+					<rect x={270} y={130} width={1380} height={340} rx={10} fill="#5e3b23" {...line} />
+					<rect x={300} y={150} width={1320} height={300} fill="#2f3e46" {...line} />
 					{[0, 1, 2].map((k) => (
-						<path key={k} d={`M ${340 + k * 420} 110 q 60 40 120 0 q 60 -40 120 0`} stroke="rgba(255,255,255,0.12)" strokeWidth={6} fill="none" />
+						<path key={k} d={`M ${340 + k * 420} 175 q 60 40 120 0 q 60 -40 120 0`} stroke="rgba(255,255,255,0.12)" strokeWidth={6} fill="none" />
 					))}
 					{[0, 1, 2].map((r) => (
 						<g key={r}>

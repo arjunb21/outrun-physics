@@ -70,6 +70,10 @@ const Bubble: React.FC<{x: number; y: number; text: string; kind: 'thought' | 's
 	);
 };
 
+/** "1/2^s" -> 1/2 with a raised s: powers written with ^ become superscripts. */
+const withPowers = (t: string): React.ReactNode =>
+	t.split(/(\^\(?[\w.+-]+\)?)/).map((part, i) => (part.startsWith('^') ? <sup key={i} style={{fontSize: '0.62em', verticalAlign: '0.75em', lineHeight: 0}}>{part.slice(1).replace(/^\((.*)\)$/, '$1')}</sup> : part));
+
 /** Text written on the place's board, screen, note or sign. */
 const BoardText: React.FC<{spot: BoardSpot; text: string; t: number}> = ({spot, text, t}) => {
 	const shown = Math.max(1, Math.round(text.length * ramp(t, 0.1, 0.1 + Math.min(1.4, text.length * 0.05), EASE.soft)));
@@ -86,7 +90,7 @@ const BoardText: React.FC<{spot: BoardSpot; text: string; t: number}> = ({spot, 
 	return (
 		<div style={{position: 'absolute', left: spot.x, top: spot.y, width: spot.w, height: spot.h, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18, boxSizing: 'border-box', ...backing}}>
 			<AuditText kind="board" color={spot.style === 'sign' ? '#ffffff' : (style.color as string)} style={{...style, ...(spot.style === 'sign' ? {color: '#fff', fontFamily: LFONT, fontWeight: 700} : {}), fontSize: size, lineHeight: 1.05, textAlign: 'center', textWrap: 'balance'}}>
-				{text.slice(0, shown)}
+				{withPowers(text.slice(0, shown))}
 			</AuditText>
 		</div>
 	);
@@ -148,7 +152,7 @@ const SceneView: React.FC<{sb: LifeStoryboard; ps: PlannedScene; plan: LifePlan;
 		<AbsoluteFill style={{clipPath: iris < 1 ? `circle(${(iris * 120).toFixed(2)}% at ${heroPos.x}px ${heroPos.y - 200}px)` : undefined}}>
 			<AbsoluteFill style={{transform: `scale(${zoom.toFixed(4)})`, transformOrigin: `${heroPos.x}px ${FLOOR_Y - 220}px`}}>
 				<svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{position: 'absolute', inset: 0}}>
-					<Place setting={setting} clock={ps.scene.clock} t={t} id={`${ps.scene.id}`} />
+					<Place setting={setting} clock={ps.scene.clock ?? '12:00 PM'} t={t} id={`${ps.scene.id}`} />
 					{crowd ? (
 						<g transform={`translate(1260 ${FLOOR_Y - 20}) scale(2.1)`}>
 							<Crowd t={t} seed={ps.index} />
@@ -195,9 +199,11 @@ const SceneView: React.FC<{sb: LifeStoryboard; ps: PlannedScene; plan: LifePlan;
 							{ps.scene.when}
 						</AuditText>
 					) : null}
-					<AuditText kind="clock" color={LINK} style={{...pill(46), fontWeight: 700}}>
-						{ps.scene.clock}
-					</AuditText>
+					{ps.scene.clock ? (
+						<AuditText kind="clock" color={LINK} style={{...pill(46), fontWeight: 700}}>
+							{ps.scene.clock}
+						</AuditText>
+					) : null}
 					<AuditText kind="chapter" color={LINK} style={{...pill(36), background: SUN}}>
 						{ps.scene.title}
 					</AuditText>
@@ -216,7 +222,7 @@ const TitleCard: React.FC<{sb: LifeStoryboard; plan: LifePlan; t: number; hideTe
 	return (
 		<AbsoluteFill>
 			<svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{position: 'absolute', inset: 0}}>
-				<Place setting={first.setting} clock={first.clock} t={t} id="title" />
+				<Place setting={first.setting} clock={first.clock ?? '12:00 PM'} t={t} id="title" />
 				<g transform={`translate(1480 ${FLOOR_Y}) scale(${FIG_SCALE})`}>
 					<Stickman pose={wake ? 'shocked' : 'slump'} face={wake ? 'starry' : 'sleepy'} who="hero" accessory={sb.life.accessory} t={t} />
 				</g>
@@ -261,11 +267,13 @@ const AskCard: React.FC<{sb: LifeStoryboard; plan: LifePlan; t: number; hideText
 					<AuditText kind="ask" color={LINK} style={{fontFamily: LFONT, fontWeight: 700, fontSize: 92, color: LINK, lineHeight: 1.08, textWrap: 'balance'}}>
 						{sb.life.ask}
 					</AuditText>
+					{/comment/i.test(sb.life.ask) ? null : (
 					<div style={{marginTop: 40}}>
 						<AuditText kind="ask-sub" color={LINK} style={{...pill(60), fontWeight: 700}}>
 							Tell me in the comments
 						</AuditText>
 					</div>
+					)}
 				</div>
 			) : null}
 			{!hideText ? <Captions text={cap?.text ?? null} opacity={0} /> : null}

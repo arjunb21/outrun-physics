@@ -20,6 +20,7 @@
  *   --format race|life|journey|documentary
  *   --notes "..."         LIFE: things the writer must include
  *   --extend life.json   LIFE: build a new, longer version of an earlier script
+ *   --kind explainer --facts facts.md   LIFE: a narrated explainer of a real story, written only from the fact sheet and fact-checked
  *   --storyboard f.json  skip the idea engine and render this storyboard (journey or documentary JSON)
  *   --quick              fast low-res preview (960x540, 30 fps) for testing
  *   --no-review          skip Claude's visual design review
@@ -63,6 +64,8 @@ const {values: args} = parseArgs({
 		format: {type: 'string'},
 		notes: {type: 'string'},
 		extend: {type: 'string'},
+		kind: {type: 'string'},
+		facts: {type: 'string'},
 	},
 	allowPositionals: true,
 });
@@ -226,7 +229,7 @@ const main = async () => {
 	}
 	if (format === 'life') {
 		const {runLife} = await import('./life/run');
-		await runLife({run, saveState: () => saveState(run), topic: args.topic ?? run.topic, notes: args.notes, extend: args.extend, storyboardFile: args.storyboard, quick: args.quick ?? false, noReview: args['no-review'] ?? false, seed, t0, outputFolder, today, announce});
+		await runLife({run, saveState: () => saveState(run), topic: args.topic ?? run.topic, notes: args.notes, extend: args.extend, kind: args.kind === 'explainer' ? 'explainer' : undefined, facts: args.facts, storyboardFile: args.storyboard, quick: args.quick ?? false, noReview: args['no-review'] ?? false, seed, t0, outputFolder, today, announce});
 		finishSeries();
 		return;
 	}
