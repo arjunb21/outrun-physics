@@ -178,7 +178,7 @@ export const lifeScore = (o: {
 	for (let i = 0; i < o.total; i++) {
 		const v = Math.abs(o.voice.L[i]);
 		env += (v > env ? att : rel) * (v - env);
-		const duck = 1 - 0.6 * Math.min(1, env / 0.08);
+		const duck = 1 - 0.75 * Math.min(1, env / 0.08);
 		out.L[i] = (out.L[i] * duck + chime[i] * 0.9) * o.level;
 		out.R[i] = (out.R[i] * duck + chime[i] * 0.9) * o.level;
 	}

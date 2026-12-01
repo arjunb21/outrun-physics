@@ -85,7 +85,7 @@ export const DEFAULT_CONFIG = {
 		/** Light background music that follows each scene's mood (the LIFE series only) */
 		music: true,
 		/** Music level under the narration (0..1) */
-		musicLevel: 0.6,
+		musicLevel: 0.3,
 	},
 	/** Vertical Shorts made from each race: 'full' (the whole race in ~50 s) and 'tease' (stops before the finish) */
 	shorts: {
