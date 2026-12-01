@@ -376,7 +376,9 @@ export const Stickman: React.FC<{
 	talk?: number;
 	seed?: number;
 	flip?: boolean;
-}> = ({pose, face, prop = 'none', who = 'hero', accessory = 'none', t, talk = 0, seed = 0, flip = false}) => {
+	/** A light outline, for dark places */
+	halo?: boolean;
+}> = ({pose, face, prop = 'none', who = 'hero', accessory = 'none', t, talk = 0, seed = 0, flip = false, halo = false}) => {
 	const look = lookOf(who);
 	const ink = look.ink;
 	const sk = skeleton(pose, t, seed);
@@ -402,7 +404,16 @@ export const Stickman: React.FC<{
 			{who === 'hero' && accessory === 'cape' ? <path d={`M ${shoulder[0] - 16} ${shoulder[1]} L ${shoulder[0] + 16} ${shoulder[1]} L ${18 + wave(t, 1.3, seed) * 6} ${hipY + 30} L ${-22 + wave(t, 1.3, seed) * 6} ${hipY + 26} Z`} fill="#e63946" stroke={INK} strokeWidth={3} /> : null}
 			{who === 'scientist' ? <path d={`M ${shoulder[0] - 22} ${shoulder[1] - 2} L ${shoulder[0] + 22} ${shoulder[1] - 2} L 30 ${hipY + 40} L -30 ${hipY + 40} Z`} fill="#ffffff" stroke={ink} strokeWidth={3} /> : null}
 			{backpack ? <rect x={shoulder[0] - 30} y={shoulder[1] + 6} width={24} height={54} rx={8} fill="#4361ee" stroke={INK} strokeWidth={3} /> : null}
+			{halo ? (
+				<g opacity={0.85}>
+					{[pl([legL.hand, legL.elbow, [0, hipY], legR.elbow, legR.hand]), pl([[0, hipY], neck]), pl([armL.hand, armL.elbow, shoulder, armR.elbow, armR.hand])].map((d, k) => (
+						<path key={k} d={d} {...stroke} stroke="#f8f9fa" strokeWidth={17} />
+					))}
+					<circle cx={headC[0]} cy={headC[1]} r={HEAD_R + 6} fill="#f8f9fa" />
+				</g>
+			) : null}
 			<path d={pl([legL.hand, legL.elbow, [0, hipY], legR.elbow, legR.hand])} {...stroke} />
+			{who === 'hero' ? <path d={pl([[0, hipY + 6], [neck[0] * 0.96, neck[1] + 6]])} {...stroke} stroke="#f2b705" strokeWidth={22} /> : null}
 			<path d={pl([[0, hipY], neck])} {...stroke} />
 			<path d={pl([armL.hand, armL.elbow, shoulder, armR.elbow, armR.hand])} {...stroke} />
 			{who === 'teacher' || who === 'principal' || who === 'reporter' || who === 'dad' ? <path d={`M ${neck[0]} ${neck[1] + 4} l -6 10 l 6 30 l 6 -30 Z`} fill={look.accent} stroke={ink} strokeWidth={2.5} /> : null}

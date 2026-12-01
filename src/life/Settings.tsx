@@ -30,8 +30,9 @@ export const BOARD: Record<Setting, BoardSpot> = {
 	library: {x: 760, y: 90, w: 400, h: 120, style: 'sign'},
 	office: {x: 1300, y: 220, w: 340, h: 230, style: 'paper'},
 	stage: {x: 560, y: 90, w: 800, h: 380, style: 'screen'},
-	park: {x: 900, y: 360, w: 320, h: 160, style: 'sign'},
-	newsroom: {x: 1060, y: 130, w: 720, h: 400, style: 'screen'},
+	park: {x: 880, y: 120, w: 340, h: 150, style: 'sign'},
+	newsroom: {x: 1060, y: 200, w: 720, h: 330, style: 'screen'},
+	lecture: {x: 300, y: 90, w: 1320, h: 330, style: 'chalk'},
 };
 
 /** Places where the figures sit at a desk or table when they sit. */
@@ -203,6 +204,7 @@ export const Place: React.FC<{setting: Setting; clock: string; t: number; id: st
 					{!park ? <rect x={0} y={FLOOR_Y + 60} width={W} height={H} fill="#495057" /> : null}
 					{!park ? Array.from({length: 8}, (_, i) => <rect key={i} x={i * 260 + 40} y={FLOOR_Y + 110} width={120} height={14} fill="#ffd43b" />) : null}
 					<line x1={0} x2={W} y1={FLOOR_Y - 60} y2={FLOOR_Y - 60} {...line} />
+					<rect x={(park ? 1050 : 640) - 9} y={park ? 260 : 270} width={18} height={FLOOR_Y - 60 - (park ? 260 : 270)} fill="#6c757d" {...line} strokeWidth={4} />
 					{[0, 1, 2].map((i) => (
 						<g key={`tree${i}`}>
 							<rect x={(park ? 160 : 1380) + i * (park ? 600 : 180)} y={FLOOR_Y - 260} width={30} height={200} fill="#7f5539" {...line} />
@@ -278,7 +280,14 @@ export const Place: React.FC<{setting: Setting; clock: string; t: number; id: st
 				<g>
 					<Floor wall="#fff3bf" floor="#e9c46a" />
 					<rect x={640} y={90} width={640} height={270} rx={8} fill="#2b2d42" {...line} />
+					{[0, 1, 2].map((k) => <line key={k} x1={700} x2={700 + 300 + k * 90} y1={300 + k * 18 - 40} y2={300 + k * 18 - 40} stroke="rgba(255,255,255,0.18)" strokeWidth={5} />)}
 					<rect x={0} y={560} width={420} height={300} fill="#adb5bd" {...line} />
+					{[0, 1, 2].map((k) => (
+						<g key={`food${k}`}>
+							<rect x={30 + k * 130} y={530} width={110} height={30} rx={6} fill="#dee2e6" {...line} strokeWidth={3} />
+							<circle cx={85 + k * 130} cy={522} r={18} fill={['#f4a261', '#90be6d', '#e76f51'][k]} {...line} strokeWidth={3} />
+						</g>
+					))}
 					<Desk x={1300} y={FLOOR_Y - 150} w={520} />
 					<Desk x={100} y={FLOOR_Y - 150} w={0} />
 				</g>
@@ -361,10 +370,33 @@ export const Place: React.FC<{setting: Setting; clock: string; t: number; id: st
 					<rect x={1060} y={130} width={720} height={400} fill="#457b9d" />
 					<rect x={0} y={FLOOR_Y - 40} width={W} height={H} fill="#0b132b" />
 					<rect x={200} y={FLOOR_Y - 200} width={760} height={160} rx={12} fill="#e63946" {...line} />
-					<rect x={0} y={H - 120} width={W} height={70} fill="#e63946" />
-					<text x={40} y={H - 72} fontFamily="sans-serif" fontWeight={800} fontSize={36} fill="#fff">
+					<rect x={1060} y={134} width={720} height={60} fill="#c1121f" />
+					<text x={1090} y={177} fontFamily="sans-serif" fontWeight={800} fontSize={38} fill="#fff">
 						BREAKING NEWS
 					</text>
+				</g>
+			);
+		case 'lecture':
+			return (
+				<g>
+					<Floor wall="#b08968" floor="#7f5539" boards />
+					<rect x={0} y={0} width={W} height={60} fill="#5e3b23" />
+					<rect x={270} y={70} width={1380} height={380} rx={10} fill="#5e3b23" {...line} />
+					<rect x={300} y={90} width={1320} height={330} fill="#2f3e46" {...line} />
+					{[0, 1, 2].map((k) => (
+						<path key={k} d={`M ${340 + k * 420} 110 q 60 40 120 0 q 60 -40 120 0`} stroke="rgba(255,255,255,0.12)" strokeWidth={6} fill="none" />
+					))}
+					{[0, 1, 2].map((r) => (
+						<g key={r}>
+							<rect x={-20} y={560 + r * 90} width={W + 40} height={26} fill="#6f4518" {...line} />
+							{Array.from({length: 9}, (_, i) => (
+								<circle key={i} cx={110 + i * 215 + (r % 2) * 100} cy={548 + r * 90} r={20} fill="#ffffff" stroke={INK} strokeWidth={3} opacity={0.45} />
+							))}
+						</g>
+					))}
+					<rect x={1500} y={FLOOR_Y - 220} width={140} height={180} fill="#6f4518" {...line} />
+					<path d="M 60 120 L 220 120 L 220 300 L 140 260 L 60 300 Z" fill="#7b2cbf" {...line} />
+					<circle cx={140} cy={180} r={30} fill="#f2b705" {...line} />
 				</g>
 			);
 		default:

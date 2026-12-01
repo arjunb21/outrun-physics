@@ -39,6 +39,9 @@ export type JourneyRunContext = {
 	/** Journey series: the plain trip, a Newt episode, or a viewer's question */
 	series?: 'journey' | 'character' | 'viewer';
 	askedBy?: {name: string; question: string};
+	/** LIFE series: extra instructions for the writer, and an earlier script to build on */
+	notes?: string;
+	extend?: string;
 };
 
 /** ~12 moments: the hook, the sting, and captions spread across the trip. */

@@ -22,6 +22,7 @@ export const SETTINGS = [
 	'stage',
 	'park',
 	'newsroom',
+	'lecture',
 ] as const;
 
 export const POSES = [
@@ -52,6 +53,12 @@ export const WHO = ['teacher', 'classmate', 'friend', 'bully', 'mom', 'dad', 'pr
 
 export const SFX = ['none', 'pop', 'whoosh', 'ding', 'boing', 'thud', 'tick', 'gasp', 'bell'] as const;
 
+/** How a line is read aloud: its speed and the pause after it */
+export const DELIVERY = ['normal', 'excited', 'fast', 'dramatic', 'slow', 'deadpan', 'question'] as const;
+
+/** The background music's mood for a scene */
+export const MOODS = ['cheerful', 'curious', 'sneaky', 'tense', 'sad', 'triumphant', 'calm', 'epic', 'silly', 'night'] as const;
+
 export const ACCESSORIES = ['none', 'glasses', 'cap', 'headphones', 'bowtie', 'cape', 'crown'] as const;
 
 const short = (max: number) => z.string().trim().min(1).max(max);
@@ -76,6 +83,7 @@ export const beatSchema = z.object({
 	/** A big comic pop-up word or number (optional), e.g. "IQ: 1000" */
 	pop: short(28).optional(),
 	sfx: z.enum(SFX).default('none'),
+	delivery: z.enum(DELIVERY).default('normal'),
 	/** Filled in by the pipeline from the recorded narration (seconds) */
 	dur: z.number().positive().optional(),
 });
@@ -87,6 +95,9 @@ export const sceneSchema = z.object({
 	clock: z.string().regex(/^\d{1,2}:\d{2} (AM|PM)$/),
 	/** Chapter name for YouTube, e.g. "Breakfast" */
 	title: short(40),
+	/** A jump in time shown before the clock, e.g. "ONE WEEK LATER" or "AGE 14" (optional; the clock restarts after a jump) */
+	when: short(24).optional(),
+	mood: z.enum(MOODS).default('cheerful'),
 	beats: z.array(beatSchema).min(2).max(7),
 });
 
@@ -103,6 +114,8 @@ export const lifeStoryboardSchema = z.object({
 		question: short(90),
 		/** 2-4 big words for the thumbnail, e.g. "1000 IQ" */
 		thumbnailText: short(24),
+		/** The hero's age at the start, shown on the title card */
+		age: z.number().int().min(5).max(99).optional(),
 		/** The hero's look for the whole video */
 		accessory: z.enum(ACCESSORIES).default('none'),
 		/** The opening line, spoken over the title card (1-2 sentences) */
@@ -125,3 +138,5 @@ export type Prop = (typeof PROPS)[number];
 export type Who = (typeof WHO)[number];
 export type Setting = (typeof SETTINGS)[number];
 export type Accessory = (typeof ACCESSORIES)[number];
+export type Delivery = (typeof DELIVERY)[number];
+export type Mood = (typeof MOODS)[number];

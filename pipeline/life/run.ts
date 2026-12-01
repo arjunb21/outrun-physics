@@ -71,7 +71,8 @@ export const runLife = async (ctx: JourneyRunContext) => {
 	} else {
 		const ready = await claudeCliReady();
 		if (!ready.ok && (process.env.HYPO_LLM_PROVIDER || cfg.llm.provider) === 'claude-cli') throw new LlmAuthError(`Claude Code (claude -p) is not ready: ${ready.message}`);
-		idea = await runLifeEngine({topic: ctx.topic, runDir: run.dir, seed: ctx.seed});
+		const extend = ctx.extend ? lifeStoryboardSchema.parse(JSON.parse(fs.readFileSync(ctx.extend, 'utf8'))) : undefined;
+		idea = await runLifeEngine({topic: ctx.topic, runDir: run.dir, seed: ctx.seed, notes: ctx.notes, extend});
 		sb = idea.storyboard;
 		run.done.push('idea');
 	}
@@ -85,6 +86,7 @@ export const runLife = async (ctx: JourneyRunContext) => {
 	const plan = planLife(sb);
 	const totalFrames = Math.round(plan.totalSec * fps);
 	log.ok(`Life: "${sb.meta.title}" — ${plan.scenes.length} scenes, ${plan.words} words, ${(plan.totalSec / 60).toFixed(1)} min`);
+	if (plan.totalSec < 480) log.warn(`The episode is ${(plan.totalSec / 60).toFixed(1)} min: under 8 minutes, so YouTube won't allow mid-roll ads`);
 	const props = {storyboard: sb, audioSrc: null, hideText: false, audit: false, fps};
 
 	const qa = await runFrameQa({storyboard: null, outDir: path.join(run.dir, 'qa-1'), fps, frames: pickLifeFrames(sb, fps), composition: {id: 'LifeVideo', props}});
@@ -111,7 +113,7 @@ export const runLife = async (ctx: JourneyRunContext) => {
 	log.step('Building the soundtrack');
 	const wav = path.join(run.dir, 'audio.wav');
 	const audio = buildLifeSoundtrack(sb, voiceDir, wav);
-	log.ok(`Soundtrack: ${audio.seconds.toFixed(0)} s, ${audio.lufs.toFixed(1)} LUFS, ${audio.cues} cues, no music`);
+	log.ok(`Soundtrack: ${audio.seconds.toFixed(0)} s, ${audio.lufs.toFixed(1)} LUFS, ${audio.cues} cues, ${audio.music ? 'light mood music' : 'no music'}`);
 
 	const chunkDir = path.join(run.dir, `chunks-${fps}`);
 	const hash = createHash('sha256').update(JSON.stringify({sb, fps, scale, v: 'life-1'})).digest('hex');
@@ -141,6 +143,7 @@ export const runLife = async (ctx: JourneyRunContext) => {
 		assemble();
 		final = check();
 	}
+	if (!ctx.quick && plan.totalSec < 480) final.problems.push(`Under 8 minutes (${(plan.totalSec / 60).toFixed(1)} min): no mid-roll ads`);
 	if (ctx.quick) final.problems = final.problems.filter((p) => !/Resolution|Frame rate/.test(p));
 	final.problems.forEach((p) => log.warn(`Final check: ${p}`));
 	if (final.problems.length === 0) log.ok('Final checks passed');
@@ -162,7 +165,7 @@ export const runLife = async (ctx: JourneyRunContext) => {
 		storyboard: sb,
 		chapters: mergeChapters(plan.chapters, plan.totalSec),
 		meta,
-		summary: `# ${sb.meta.title}\n\n${sb.meta.summary}\n\n## How it was made\n- Format: LIFE (a narrated stickman day: ${sb.life.question})\n- Topic: ${idea ? idea.pitch.premise : 'script supplied by hand'}\n- Critic scores: ${c.length ? c.map((x) => `${x.score}/10`).join(' → ') : 'n/a'}\n- Narration: ${plan.words} words, read by the Kokoro voice (${cfg.life.voice}, speed ${cfg.life.speed})\n- Visual QA: ${qa.issues.length} issue(s)${review ? `; design review ${review.score}/10` : ''}\n- Final checks: ${final.problems.length ? final.problems.join('; ') : 'all passed'}\n- Audio: ${final.loudness ? `${final.loudness.lufs} LUFS` : 'n/a'}, no music\n`,
+		summary: `# ${sb.meta.title}\n\n${sb.meta.summary}\n\n## How it was made\n- Format: LIFE (a narrated stickman day: ${sb.life.question})\n- Topic: ${idea ? idea.pitch.premise : 'script supplied by hand'}\n- Critic scores: ${c.length ? c.map((x) => `${x.score}/10`).join(' → ') : 'n/a'}\n- Narration: ${plan.words} words, read by the Kokoro voice (${cfg.life.voice}, speed ${cfg.life.speed})\n- Visual QA: ${qa.issues.length} issue(s)${review ? `; design review ${review.score}/10` : ''}\n- Final checks: ${final.problems.length ? final.problems.join('; ') : 'all passed'}\n- Audio: ${final.loudness ? `${final.loudness.lufs} LUFS` : 'n/a'}, ${cfg.life.music ? 'light mood music' : 'no music'}\n`,
 		after: 'An animated what-if story. Written with AI assistance and narrated by a computer voice; every drawing is made in code.',
 	});
 	if (!ctx.quick) addToHistory({date: ctx.today(), title: sb.meta.title, slug: sb.meta.slug, keywords: idea?.pitch.keywords ?? sb.life.question.toLowerCase().split(/\W+/).filter((w) => w.length > 3), folder});

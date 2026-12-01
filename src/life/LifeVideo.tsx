@@ -106,7 +106,7 @@ const Pop: React.FC<{text: string; t: number; x: number; y: number}> = ({text, t
 			<svg width={660} height={440} viewBox="-330 -220 660 440" style={{position: 'absolute', inset: 0}}>
 				<polygon points={pts} fill={SUN} stroke={LINK} strokeWidth={7} strokeLinejoin="round" />
 			</svg>
-			<AuditText kind="pop" color={LINK} style={{position: 'relative', fontFamily: LFONT, fontWeight: 700, fontSize: Math.min(84, 820 / Math.max(5, text.length)), color: LINK, textAlign: 'center', maxWidth: 420, lineHeight: 1, WebkitTextStroke: '0px', textTransform: 'uppercase'}}>
+			<AuditText kind="pop" color={LINK} style={{position: 'relative', fontFamily: LFONT, fontWeight: 700, fontSize: Math.min(74, 640 / Math.max(5, text.length)), color: LINK, textAlign: 'center', maxWidth: 420, lineHeight: 1, WebkitTextStroke: '0px', textTransform: 'uppercase'}}>
 				{text}
 			</AuditText>
 		</div>
@@ -123,6 +123,7 @@ const Captions: React.FC<{text: string | null; opacity?: number}> = ({text, opac
 	) : null;
 
 const figureX = (n: number) => (n === 0 ? HERO_SOLO_X : HERO_X);
+const DARK = new Set(['newsroom', 'stage']);
 
 /** Everything in one scene at time t. */
 const SceneView: React.FC<{sb: LifeStoryboard; ps: PlannedScene; plan: LifePlan; t: number; hideText: boolean}> = ({sb, ps, plan, t, hideText}) => {
@@ -154,14 +155,14 @@ const SceneView: React.FC<{sb: LifeStoryboard; ps: PlannedScene; plan: LifePlan;
 						</g>
 					) : null}
 					{others.map((o, i) =>
-						o.pose === 'sit' ? (
+						o.pose === 'sit' && setting !== 'bus' ? (
 							<Seat key={`seat${i}`} x={OTHER_X[i]} scale={FIG_SCALE} />
 						) : null,
 					)}
-					{b.hero.pose === 'sit' && !heroSleepsInBed ? <Seat x={heroPos.x} scale={FIG_SCALE} /> : null}
+					{b.hero.pose === 'sit' && !heroSleepsInBed && setting !== 'bus' ? <Seat x={heroPos.x} scale={FIG_SCALE} /> : null}
 					{others.map((o, i) => (
 						<g key={i} transform={`translate(${OTHER_X[i]} ${FLOOR_Y}) scale(${FIG_SCALE})`}>
-							<Stickman pose={o.pose} face={o.face} who={o.who as Who} t={tb + i * 0.7} seed={ps.index * 10 + i + 1} talk={o.says ? 1 : 0} flip />
+							<Stickman pose={o.pose} face={o.face} who={o.who as Who} t={tb + i * 0.7} seed={ps.index * 10 + i + 1} talk={o.says ? 1 : 0} flip halo={DARK.has(setting)} />
 						</g>
 					))}
 					{dog ? (
@@ -170,7 +171,7 @@ const SceneView: React.FC<{sb: LifeStoryboard; ps: PlannedScene; plan: LifePlan;
 						</g>
 					) : null}
 					<g transform={`translate(${heroPos.x} ${heroPos.y}) scale(${FIG_SCALE})`}>
-						<Stickman pose={b.hero.pose} face={b.hero.face} prop={b.hero.prop} who="hero" accessory={sb.life.accessory} t={tb} seed={ps.index} talk={b.bubble?.kind === 'speech' ? 1 : 0} />
+						<Stickman pose={b.hero.pose} face={b.hero.face} prop={b.hero.prop} who="hero" accessory={sb.life.accessory} t={tb} seed={ps.index} talk={b.bubble?.kind === 'speech' ? 1 : 0} halo={DARK.has(setting)} />
 					</g>
 				</svg>
 				{boardBeat && !hideText ? <BoardText spot={BOARD[setting]} text={boardBeat.beat.board!} t={t - boardBeat.start} /> : null}
@@ -179,9 +180,21 @@ const SceneView: React.FC<{sb: LifeStoryboard; ps: PlannedScene; plan: LifePlan;
 					? others.map((o, i) => (o.says ? <Bubble key={i} x={OTHER_X[i] - 20} y={headY(o.pose) - 10} text={o.says} kind="speech" t={tb - 0.5 - i * 0.4} side={i === others.length - 1 && OTHER_X[i] > 1500 ? 'left' : 'right'} /> : null))
 					: null}
 			</AbsoluteFill>
+			{!hideText && ps.scene.when && ts < 2.2 ? (
+				<div style={{position: 'absolute', left: 0, right: 0, top: 380, display: 'flex', justifyContent: 'center', opacity: Math.min(1, ts / 0.25, (2.2 - ts) / 0.4), transform: `scale(${(0.85 + 0.15 * ramp(ts, 0, 0.35, EASE.back)).toFixed(3)}) rotate(-3deg)`}}>
+					<AuditText kind="when-card" color="#ffffff" style={{fontFamily: LFONT, fontWeight: 700, fontSize: 110, color: '#ffffff', background: '#c1121f', border: `8px solid ${LINK}`, borderRadius: 30, padding: '10px 50px', boxShadow: `0 12px 0 ${LINK}`, whiteSpace: 'nowrap'}}>
+						{ps.scene.when}
+					</AuditText>
+				</div>
+			) : null}
 			{!hideText && b.pop ? <Pop text={b.pop} t={tb - 0.2} x={BOARD[setting].x + BOARD[setting].w / 2 > 1150 ? 400 : 1580} y={270} /> : null}
 			{!hideText ? (
 				<div style={{position: 'absolute', left: 48, top: 40, display: 'flex', gap: 16, alignItems: 'center'}}>
+					{ps.scene.when ? (
+						<AuditText kind="when" color="#ffffff" style={{...pill(40), background: '#c1121f', color: '#ffffff', fontWeight: 700}}>
+							{ps.scene.when}
+						</AuditText>
+					) : null}
 					<AuditText kind="clock" color={LINK} style={{...pill(46), fontWeight: 700}}>
 						{ps.scene.clock}
 					</AuditText>
@@ -216,6 +229,13 @@ const TitleCard: React.FC<{sb: LifeStoryboard; plan: LifePlan; t: number; hideTe
 					</AuditText>
 				</div>
 			) : null}
+			{!hideText && sb.life.age ? (
+				<div style={{position: 'absolute', left: 1380, top: 250, opacity: ramp(t, 0.9, 1.3, EASE.out), transform: `rotate(6deg) scale(${(0.8 + 0.2 * ramp(t, 0.9, 1.3, EASE.back)).toFixed(3)})`}}>
+					<AuditText kind="age" color={LINK} style={{...pill(52), fontWeight: 700}}>
+						{`AGE ${sb.life.age}`}
+					</AuditText>
+				</div>
+			) : null}
 			{!hideText ? <Captions text={cap?.text ?? null} /> : null}
 		</AbsoluteFill>
 	);
@@ -233,7 +253,7 @@ const AskCard: React.FC<{sb: LifeStoryboard; plan: LifePlan; t: number; hideText
 					return <path key={i} d={`M 1460 640 L ${1460 + Math.cos(a0) * 2000} ${640 + Math.sin(a0) * 2000} L ${1460 + Math.cos(a1) * 2000} ${640 + Math.sin(a1) * 2000} Z`} fill="#ffe066" />;
 				})}
 				<g transform={`translate(1460 ${FLOOR_Y + 20}) scale(1.5)`}>
-					<Stickman pose="wave" face="happy" who="hero" accessory={sb.life.accessory} t={t} talk={0} />
+					<Stickman pose={t < 2.5 ? 'wave' : 'point'} face="happy" who="hero" accessory={sb.life.accessory} t={t} talk={0} flip />
 				</g>
 			</svg>
 			{!hideText ? (
@@ -242,7 +262,7 @@ const AskCard: React.FC<{sb: LifeStoryboard; plan: LifePlan; t: number; hideText
 						{sb.life.ask}
 					</AuditText>
 					<div style={{marginTop: 40}}>
-						<AuditText kind="ask-sub" color={LINK} style={pill(44)}>
+						<AuditText kind="ask-sub" color={LINK} style={{...pill(60), fontWeight: 700}}>
 							Tell me in the comments
 						</AuditText>
 					</div>

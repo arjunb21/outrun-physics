@@ -4,18 +4,26 @@
  *   -> scenes, one beat per narration line (the line's length + a short breath)
  *   -> the comment question -> the channel's end card.
  * Before the narration exists, beat lengths are estimated from the text
- * (about 2.6 words a second), so the composition still works in previews.
+ * (about 3 words a second: the first episode's voice read 917 words in
+ * 5.2 minutes), so the composition still works in previews.
  */
 import type {LifeBeat, LifeScene, LifeStoryboard} from './schema';
 import {END_CARD_SEC} from '../journey/plan';
 
 export const TITLE_MIN_SEC = 4.5;
+/** The narration's target length */
+export const WORDS = '1300-1500 words';
+/** Shortest episode: YouTube allows mid-roll ads from 8:00, so aim for 8.5 minutes (2026-12-01) */
+export const MIN_SEC = 510;
+export const MAX_SEC = 660;
 export const SCENE_IN_SEC = 0.6; // the wipe into a scene, before its first line
 export const BREATH_SEC = 0.35; // silence after each line
+/** Extra silence after a line, by how it is read (lets dramatic lines land) */
+export const PAUSE_AFTER: Record<string, number> = {normal: 0, excited: 0, fast: -0.1, dramatic: 0.55, slow: 0.3, deadpan: 0.35, question: 0.25};
 export const ASK_MIN_SEC = 5;
 
 const words = (s: string) => s.trim().split(/\s+/).length;
-export const estimateSec = (text: string) => Math.max(1.2, words(text) / 2.6 + 0.25);
+export const estimateSec = (text: string) => Math.max(1.2, words(text) / 3.0 + 0.25);
 
 export type Caption = {start: number; end: number; text: string};
 export type PlannedBeat = {beat: LifeBeat; start: number; end: number; voiceAt: number; id: string; captions: Caption[]};
@@ -56,7 +64,7 @@ export const planLife = (sb: LifeStoryboard) => {
 	const L = sb.life;
 	const hookDur = L.hookDur ?? estimateSec(L.hook);
 	const title = {start: 0, end: Math.max(TITLE_MIN_SEC, 0.5 + hookDur + 0.7), voiceAt: 0.5};
-	const narration: {id: string; at: number; text: string}[] = [{id: 'hook', at: title.voiceAt, text: L.hook}];
+	const narration: {id: string; at: number; text: string; delivery: LifeBeat['delivery']}[] = [{id: 'hook', at: title.voiceAt, text: L.hook, delivery: 'excited'}];
 	const hookCaptions = captionChunks(L.hook, title.voiceAt, hookDur);
 	let t = title.end;
 	const scenes: PlannedScene[] = L.scenes.map((scene, si) => {
@@ -65,8 +73,8 @@ export const planLife = (sb: LifeStoryboard) => {
 		const beats = scene.beats.map((beat, bi) => {
 			const d = beat.dur ?? estimateSec(beat.line);
 			const id = beatId(si, bi);
-			const b: PlannedBeat = {beat, start: t, end: t + d + BREATH_SEC, voiceAt: t, id, captions: captionChunks(beat.line, t, d)};
-			narration.push({id, at: t, text: beat.line});
+			const b: PlannedBeat = {beat, start: t, end: t + d + BREATH_SEC + (PAUSE_AFTER[beat.delivery] ?? 0), voiceAt: t, id, captions: captionChunks(beat.line, t, d)};
+			narration.push({id, at: t, text: beat.line, delivery: beat.delivery});
 			t = b.end;
 			return b;
 		});
@@ -74,7 +82,7 @@ export const planLife = (sb: LifeStoryboard) => {
 	});
 	const askDur = L.askDur ?? estimateSec(L.ask);
 	const ask = {start: t, end: t + Math.max(ASK_MIN_SEC, 0.4 + askDur + 1.4), voiceAt: t + 0.4};
-	narration.push({id: 'ask', at: ask.voiceAt, text: L.ask});
+	narration.push({id: 'ask', at: ask.voiceAt, text: L.ask, delivery: 'excited'});
 	const endCardStart = ask.end;
 	const totalSec = endCardStart + END_CARD_SEC;
 	const chapters = [{t: 0, label: 'The wake-up'}, ...scenes.map((s) => ({t: s.start, label: `${s.scene.clock} · ${s.scene.title}`}))];
@@ -90,8 +98,9 @@ export type LifePlan = ReturnType<typeof planLife>;
 export const checkLife = (sb: LifeStoryboard): string[] => {
 	const p = planLife(sb);
 	const out: string[] = [];
-	if (p.words < 650) out.push(`The narration is only ${p.words} words; write 750-950 so the video runs about 6 minutes.`);
-	if (p.words > 1100) out.push(`The narration is ${p.words} words; cut it to 750-950.`);
+	const mins = (p.totalSec / 60).toFixed(1);
+	if (p.totalSec < MIN_SEC) out.push(`The episode runs about ${mins} minutes (${p.words} words); it must run at least 8.5 minutes, because mid-roll ads need 8+. Add about ${Math.ceil(((MIN_SEC - p.totalSec) * 3) / 10) * 10} words of new story (more scenes or beats), not padding.`);
+	if (p.totalSec > MAX_SEC) out.push(`The episode runs about ${mins} minutes (${p.words} words); cut it to ${WORDS}.`);
 	const ids = new Set<string>();
 	sb.life.scenes.forEach((s) => {
 		if (ids.has(s.id)) out.push(`Scene id "${s.id}" is used twice.`);
@@ -101,7 +110,7 @@ export const checkLife = (sb: LifeStoryboard): string[] => {
 		const [h, m] = c.replace(/ (AM|PM)$/, '').split(':').map(Number);
 		return ((h % 12) + (c.endsWith('PM') ? 12 : 0)) * 60 + m;
 	};
-	for (let i = 1; i < sb.life.scenes.length; i++) if (toMin(sb.life.scenes[i].clock) < toMin(sb.life.scenes[i - 1].clock)) out.push(`Scene "${sb.life.scenes[i].id}" (${sb.life.scenes[i].clock}) is earlier than the scene before it; the day must move forward.`);
+	for (let i = 1; i < sb.life.scenes.length; i++) if (!sb.life.scenes[i].when && toMin(sb.life.scenes[i].clock) < toMin(sb.life.scenes[i - 1].clock)) out.push(`Scene "${sb.life.scenes[i].id}" (${sb.life.scenes[i].clock}) is earlier than the scene before it; the day must move forward.`);
 	const lines = sb.life.scenes.flatMap((s) => s.beats);
 	const long = lines.filter((b) => b.line.split(/\s+/).length > 42);
 	if (long.length) out.push(`${long.length} line(s) are longer than 42 words; split them into separate beats.`);

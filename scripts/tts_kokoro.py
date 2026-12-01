@@ -8,14 +8,14 @@ computer (Apache-2.0 model, MIT kokoro-onnx library). Nothing is sent anywhere.
 job.json:
     {"outDir": "...", "voice": "am_michael*0.6+am_fenrir*0.4", "speed": 1.0,
      "modelDir": "~/.cache/kokoro-onnx",
-     "items": [{"id": "b001", "text": "You wake up..."}, ...]}
+     "items": [{"id": "b001", "text": "You wake up...", "speed": 1.1}, ...]}  (speed per line is optional)
 
 Writes <outDir>/<id>.wav (24 kHz mono) for each item and prints one JSON line:
     {"durations": {"b001": 3.42, ...}}
 Lines whose wav already exists with the same text are reused.
 
-The voice is the one picked for the Vectors video: a mix of two deeper American
-male Kokoro voices (no real person's voice).
+The voice is a mix of American male Kokoro voices (no real person's voice);
+since 2026-12-01 fenrir-led for more expression (pitch range 12 vs 9 semitones).
 """
 import json
 import os
@@ -58,10 +58,12 @@ def main():
         wav = os.path.join(out, f"{it['id']}.wav")
         txt = os.path.join(out, f"{it['id']}.txt")
         text = it["text"].strip()
-        if os.path.exists(wav) and os.path.exists(txt) and open(txt).read() == text:
+        sp = float(it.get("speed") or speed)
+        key = f"{text}\n#speed={sp:.3f}\n#voice={job.get('voice')}"
+        if os.path.exists(wav) and os.path.exists(txt) and open(txt).read() == key:
             durations[it["id"]] = sf.info(wav).duration
             continue
-        pcm, sr = km.create(speakable(text), voice=style, speed=speed, lang="en-us")
+        pcm, sr = km.create(speakable(text), voice=style, speed=sp, lang="en-us")
         pcm = np.asarray(pcm, dtype=np.float32)
         # trim the model's leading/trailing silence, keep 60 ms either side
         loud = np.where(np.abs(pcm) > 0.01)[0]
@@ -70,7 +72,7 @@ def main():
             pcm = pcm[max(0, loud[0] - pad): min(len(pcm), loud[-1] + pad)]
         peak = float(np.max(np.abs(pcm))) or 1.0
         sf.write(wav, pcm * (0.89 / peak), sr, subtype="PCM_16")
-        open(txt, "w").write(text)
+        open(txt, "w").write(key)
         durations[it["id"]] = len(pcm) / sr
     print(json.dumps({"durations": durations}))
 

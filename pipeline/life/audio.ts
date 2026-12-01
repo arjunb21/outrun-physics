@@ -2,7 +2,8 @@
  * The LIFE soundtrack: the narration, a quiet bed of each place's sound
  * (street traffic, park birds, the bus), small cartoon effects (a whoosh into
  * every scene, a hit for pop-ups, the beat's own effect) and the channel's
- * sting on the end card. No music. Mastered to -14 LUFS.
+ * sting on the end card, and light music that follows each scene's mood and
+ * dips under the voice (pipeline/life/music.ts; config life.music). Mastered to -14 LUFS.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,6 +16,7 @@ import {decodeAudio, writeWav} from '../audio/wav';
 import {masterLoudness} from '../audio/master';
 import {addFaded} from '../audio/mixer';
 import {loadConfig} from '../util/config';
+import {lifeScore} from './music';
 
 const AMBIENCE: Partial<Record<Setting, {kind: Parameters<typeof ambience>[0]; gain: number}>> = {
 	street: {kind: 'city', gain: 0.22},
@@ -33,8 +35,18 @@ export const buildLifeSoundtrack = (sb: LifeStoryboard, voiceDir: string, outWav
 	const master = stereo(total);
 	const S = (t: number) => Math.round(t * SR);
 	const seed = sb.meta.seed;
-	// the narration
-	for (const n of p.narration) addInto(master, decodeAudio(path.join(voiceDir, `${n.id}.wav`)), S(n.at), 1);
+	// the narration (kept on its own track, so the music can follow it)
+	const voice = stereo(total);
+	for (const n of p.narration) addInto(voice, decodeAudio(path.join(voiceDir, `${n.id}.wav`)), S(n.at), 1);
+	addInto(master, voice, 0, 1);
+	// light music: one mood per scene, a curious intro and an upbeat outro, none under the end card
+	let musicOn = false;
+	if (cfg.life.music) {
+		const stretches = [{mood: 'curious' as const, start: 0, end: p.title.end}, ...p.scenes.map((s) => ({mood: s.scene.mood, start: s.start, end: s.end})), {mood: 'triumphant' as const, start: p.ask.start, end: p.endCardStart - 1}];
+		const chimes = p.scenes.flatMap((s) => s.beats.filter((b) => b.beat.pop).map((b) => b.start + 0.2));
+		addInto(master, lifeScore({total, key: [57, 60, 62, 55, 59][seed % 5], seed, stretches, chimes, voice, level: cfg.life.musicLevel}), 0, 1);
+		musicOn = true;
+	}
 	// each place's quiet sound
 	for (const s of p.scenes) {
 		const a = AMBIENCE[s.scene.setting];
@@ -69,5 +81,5 @@ export const buildLifeSoundtrack = (sb: LifeStoryboard, voiceDir: string, outWav
 	writeWav(pre, master);
 	masterLoudness(pre, outWav, cfg.audio.targetLufs, cfg.audio.truePeakDb - 1);
 	fs.rmSync(pre, {force: true});
-	return {lufs: r.lufs, peakDb: r.peakDb, seconds: total / SR, cues};
+	return {lufs: r.lufs, peakDb: r.peakDb, seconds: total / SR, cues, music: musicOn};
 };

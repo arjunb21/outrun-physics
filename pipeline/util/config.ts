@@ -78,7 +78,15 @@ export const DEFAULT_CONFIG = {
 	/** Race videos: about 6.5 minutes, tight and packed (the 9-minute version had dead stretches) */
 	race: {targetSeconds: 390},
 	/** The LIFE series (narrated stickman day): Kokoro voice mix and speed */
-	life: {voice: 'am_michael*0.6+am_fenrir*0.4', speed: 1.05},
+	life: {
+		/** Kokoro voice mix: fenrir-led for expression (was am_michael*0.6+am_fenrir*0.4 until 2026-12-01) */
+		voice: 'am_fenrir*0.7+am_liam*0.3',
+		speed: 1.05,
+		/** Light background music that follows each scene's mood (the LIFE series only) */
+		music: true,
+		/** Music level under the narration (0..1) */
+		musicLevel: 0.6,
+	},
 	/** Vertical Shorts made from each race: 'full' (the whole race in ~50 s) and 'tease' (stops before the finish) */
 	shorts: {
 		/** Also cut every race video into extra Shorts (off: the plan is one Short and one big video a day; make cut-downs by hand with npm run make-shorts) */
