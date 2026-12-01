@@ -36,5 +36,21 @@
       "1000"
     ],
     "folder": "output/2026-12-01-what-if-you-woke-up-with-1000-iq"
+  },
+  {
+    "date": "2026-12-01",
+    "title": "Did Claude Help Prove the Riemann Hypothesis? The Full Story",
+    "slug": "riemann-hypothesis-claude-proof-explained",
+    "keywords": [
+      "what",
+      "riemann",
+      "hypothesis",
+      "claude",
+      "help",
+      "find",
+      "claimed",
+      "proof"
+    ],
+    "folder": "output/2026-12-01-riemann-hypothesis-claude-proof-explained"
   }
 ]
