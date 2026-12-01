@@ -43,7 +43,7 @@ export const pickLifeFrames = (sb: LifeStoryboard, fps: number) => {
 };
 
 const lifeDescription = (sb: LifeStoryboard, opening: string, hashtags: string[]) =>
-	[opening.trim(), `${sb.life.ask} Tell me in the comments.`, `${BRAND.name}: ${BRAND.line} ${BRAND.catchphrase}`, hashtags.join(' ')].join('\n\n');
+	[opening.trim(), /comment/i.test(sb.life.ask) ? sb.life.ask : `${sb.life.ask} Tell me in the comments.`, `${BRAND.name}: ${BRAND.line} ${BRAND.catchphrase}`, hashtags.join(' ')].join('\n\n');
 
 const writeLifeMetadata = async (sb: LifeStoryboard): Promise<UploadMetadata> => {
 	const m = await askJson({
