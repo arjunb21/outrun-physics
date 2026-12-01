@@ -20,5 +20,19 @@
     ],
     "folder": "output/2026-11-29-short-moon-gravity-vs-sound-vs-balloon-space-station",
     "kind": "solo"
+  },
+  {
+    "date": "2026-12-01",
+    "title": "Growing Stairs vs the Fastest Elevator: Who Tops Everest First?",
+    "slug": "growing-stairs-vs-fastest-elevator-everest",
+    "keywords": [
+      "stairs",
+      "elevator",
+      "everest",
+      "quadratic",
+      "death zone"
+    ],
+    "folder": "output/2026-12-01-short-growing-stairs-vs-fastest-elevator-everest",
+    "kind": "solo"
   }
 ]
