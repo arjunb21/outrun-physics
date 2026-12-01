@@ -24,6 +24,7 @@ import {lifeStoryboardSchema} from './life/schema';
 import {planLife} from './life/plan';
 import lifeTest from './samples/life-test.json';
 import {RiemannShort, type RiemannShortProps} from './riemann/RiemannShort';
+import {MinimalShort, type MinimalShortProps} from './riemann/MinimalShort';
 
 const calculateLifeMetadata: CalculateMetadataFunction<LifeProps> = ({props}) => {
 	const fps = props.fps || 60;
@@ -170,6 +171,16 @@ export const RemotionRoot: React.FC = () => {
 				height={720}
 				defaultProps={{storyboard: lifeTest as unknown as LifeThumbnailProps['storyboard']}}
 				calculateMetadata={({props}) => ({props: {...props, storyboard: lifeStoryboardSchema.parse(props.storyboard)}})}
+			/>
+			<Composition
+				id="MinimalShort"
+				component={MinimalShort}
+				durationInFrames={3600}
+				fps={60}
+				width={1080}
+				height={1920}
+				defaultProps={{lines: [{id: 'm01', beat: 'plane', text: 'Preview', start: 0.4, dur: 3}], total: 6} as MinimalShortProps}
+				calculateMetadata={({props}) => ({durationInFrames: Math.round(props.total * 60)})}
 			/>
 			<Composition
 				id="RiemannShort"
