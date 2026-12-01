@@ -23,6 +23,7 @@ import {LifeThumbnail, type LifeThumbnailProps} from './life/LifeThumbnail';
 import {lifeStoryboardSchema} from './life/schema';
 import {planLife} from './life/plan';
 import lifeTest from './samples/life-test.json';
+import {RiemannShort, type RiemannShortProps} from './riemann/RiemannShort';
 
 const calculateLifeMetadata: CalculateMetadataFunction<LifeProps> = ({props}) => {
 	const fps = props.fps || 60;
@@ -169,6 +170,16 @@ export const RemotionRoot: React.FC = () => {
 				height={720}
 				defaultProps={{storyboard: lifeTest as unknown as LifeThumbnailProps['storyboard']}}
 				calculateMetadata={({props}) => ({props: {...props, storyboard: lifeStoryboardSchema.parse(props.storyboard)}})}
+			/>
+			<Composition
+				id="RiemannShort"
+				component={RiemannShort}
+				durationInFrames={3600}
+				fps={60}
+				width={1080}
+				height={1920}
+				defaultProps={{lines: [{id: 'l01', panel: 'line', text: 'Preview', start: 0.3, dur: 3}], total: 6} as RiemannShortProps}
+				calculateMetadata={({props}) => ({durationInFrames: Math.round(props.total * 60)})}
 			/>
 			<Composition id="ChannelLogo" component={ChannelLogo} durationInFrames={1} fps={30} width={800} height={800} />
 			<Composition id="ChannelBanner" component={ChannelBanner} durationInFrames={1} fps={30} width={2560} height={1440} />
