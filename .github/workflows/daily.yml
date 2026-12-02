@@ -54,6 +54,9 @@ jobs:
       video: ${{ steps.g.outputs.video }}
       shorts: ${{ steps.g.outputs.shorts }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: config
       - id: g
         run: |
           which="${{ github.event.inputs.which || 'both' }}"
@@ -65,6 +68,15 @@ jobs:
               echo "Not 10:00 in Amsterdam for this schedule; skipping."
               which=none
             fi
+          fi
+          # "cloud": {"video": false} in the config: the big video is made on the Mac with Blender (2026-12-02)
+          cloud_video=$(node -p "(require('./config/outrun_physics.config.json').cloud || {}).video !== false")
+          cloud_shorts=$(node -p "(require('./config/outrun_physics.config.json').cloud || {}).shorts !== false")
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            [ "$cloud_video" = "false" ] && [ "$which" = both ] && which=shorts && echo "Big video: made on the Mac (Blender)."
+            [ "$cloud_video" = "false" ] && [ "$which" = video ] && which=none
+            [ "$cloud_shorts" = "false" ] && [ "$which" = both ] && which=video
+            [ "$cloud_shorts" = "false" ] && [ "$which" = shorts ] && which=none
           fi
           echo "video=$([ "$which" = both ] || [ "$which" = video ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "shorts=$([ "$which" = both ] || [ "$which" = shorts ] && echo true || echo false)" >> "$GITHUB_OUTPUT"

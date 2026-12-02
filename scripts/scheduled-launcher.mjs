@@ -97,6 +97,8 @@ const cloudStatus = () => {
 		return 'unknown';
 	}
 	const todays = runs.filter((r) => new Date(r.createdAt) >= midnight).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+	// look at every run today: one that made it counts, even if a later one failed
+	const seen = [];
 	for (const r of todays) {
 		let jobs;
 		try {
@@ -107,33 +109,42 @@ const cloudStatus = () => {
 		const job = jobs.find((j) => j.name === `make (${AGENT})`);
 		if (!job) {
 			if (r.status === 'completed') continue; // ended before the agents (e.g. the gate failed)
-			return 'working'; // the gate hasn't started this agent's job yet
+			seen.push('working'); // the gate hasn't started this agent's job yet
+			continue;
 		}
 		const step = (job.steps || []).find((s) => s.name === `Make the ${AGENT}`);
 		if (job.status !== 'completed') {
 			if (step && step.status === 'completed' && step.conclusion === 'skipped') continue;
-			return step && step.status === 'completed' ? (step.conclusion === 'success' ? 'made' : 'failed') : 'working';
+			seen.push(step && step.status === 'completed' ? (step.conclusion === 'success' ? 'made' : 'failed') : 'working');
+			continue;
 		}
 		if (!step || step.conclusion === 'skipped') {
 			// The job ended without running the agent: either this run wasn't for
 			// this agent (skip it), or setup failed (count that as a failure).
 			const skipCheck = (job.steps || []).find((s) => s.name === 'Skip check');
 			const install = (job.steps || []).find((s) => s.name === 'Install');
-			if (install && install.conclusion === 'failure') return 'failed';
-			if (job.conclusion === 'cancelled' && skipCheck?.conclusion !== 'success') return 'failed';
+			if (install && install.conclusion === 'failure') seen.push('failed');
+			else if (job.conclusion === 'cancelled' && skipCheck?.conclusion !== 'success') seen.push('failed');
 			continue;
 		}
-		return step.conclusion === 'success' ? 'made' : 'failed';
+		seen.push(step.conclusion === 'success' ? 'made' : 'failed');
 	}
+	for (const v of ['made', 'working', 'failed']) if (seen.includes(v)) return v;
 	return 'none';
 };
 
-const status = cloudStatus();
+// "cloud": {"video": false} in the config: the big video is made on the Mac (with Blender), not in the cloud
+let cloudOff = false;
+try {
+	const cfgFile = JSON.parse(fs.readFileSync(path.join(PROJECT, 'config', 'outrun_physics.config.json'), 'utf8'));
+	cloudOff = cfgFile.cloud?.[AGENT] === false;
+} catch {}
+const status = cloudOff ? 'off' : cloudStatus();
 const pastDeadline = now >= deadline;
 let decision;
 if (status === 'made') decision = 'cloud-made';
 else if (status === 'working') decision = 'wait';
-else if (status === 'failed') decision = 'make-here';
+else if (status === 'failed' || status === 'off') decision = 'make-here';
 else decision = pastDeadline ? 'make-here' : 'wait'; // 'none' or 'unknown'
 
 if (DRY) {

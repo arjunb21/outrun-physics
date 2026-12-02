@@ -25,6 +25,10 @@
     "hour": 10,
     "minute": 0
   },
+  "cloud": {
+    "video": false,
+    "shorts": true
+  },
   "rotation": [
     "race",
     "life"

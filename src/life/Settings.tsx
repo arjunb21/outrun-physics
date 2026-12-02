@@ -44,6 +44,13 @@ export const hourOf = (clock: string) => {
 	return (Number(m[1]) % 12) + (m[3] === 'PM' ? 12 : 0) + Number(m[2]) / 60;
 };
 
+/** The Blender plate for a place at a time of day (rendered by blender/life_sets.py): one per sky bucket. */
+export const plateKey = (setting: Setting, clock?: string) => {
+	const h = hourOf(clock ?? '12:00 PM');
+	const bucket = h < 5.5 || h >= 20.5 ? 'night' : h < 8 ? 'dawn' : h < 17 ? 'day' : 'dusk';
+	return `${setting}-${bucket}`;
+};
+
 export const skyOf = (hour: number): {top: string; bottom: string; night: boolean; sun: string | null} => {
 	if (hour < 5.5 || hour >= 20.5) return {top: '#0b132b', bottom: '#1d3557', night: true, sun: null};
 	if (hour < 8) return {top: '#ffb4a2', bottom: '#ffe5b4', night: false, sun: '#ffd166'};

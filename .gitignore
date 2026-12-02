@@ -14,3 +14,4 @@ out
 bundle
 *.opv
 .venv.nosync
+public/plates

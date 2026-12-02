@@ -9,14 +9,14 @@
  * The narration and sound are added by the pipeline (audioSrc only for previews).
  */
 import React, {useMemo} from 'react';
-import {AbsoluteFill, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Img, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {Audio} from '@remotion/media';
 import {loadFont as loadFredoka} from '@remotion/google-fonts/Fredoka';
 import {loadFont as loadGochi} from '@remotion/google-fonts/GochiHand';
 import type {LifeBeat, LifeStoryboard, Who} from './schema';
 import {planLife, SCENE_IN_SEC, type LifePlan, type PlannedBeat, type PlannedScene} from './plan';
 import {Crowd, Dog, Stickman} from './Stickman';
-import {BOARD, FLOOR_Y, Place, Seat, type BoardSpot} from './Settings';
+import {BOARD, FLOOR_Y, Place, Seat, plateKey, type BoardSpot} from './Settings';
 import {END_CARD_SEC} from '../journey/plan';
 import {LookContext, SceneContext, type VideoLook} from '../engine/core/context';
 import {makePalette} from '../storyboard/palette';
@@ -34,7 +34,10 @@ export const HAND = gochi.fontFamily;
 export const LINK = '#1f1d24';
 export const SUN = '#ffd43b';
 
-export type LifeProps = {storyboard: LifeStoryboard; audioSrc: string | null; hideText: boolean; audit: boolean; fps: number};
+/** plates: Blender-rendered 3D rooms (public/ paths) by plateKey(setting, clock); without them the rooms are drawn in SVG. */
+export type LifeProps = {storyboard: LifeStoryboard; audioSrc: string | null; hideText: boolean; audit: boolean; fps: number; plates?: Record<string, string>};
+
+const Plate: React.FC<{src: string}> = ({src}) => <Img src={staticFile(src)} style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080}} />;
 
 const FIG_SCALE = 1.55;
 const HERO_SOLO_X = 900;
@@ -130,7 +133,8 @@ const figureX = (n: number) => (n === 0 ? HERO_SOLO_X : HERO_X);
 const DARK = new Set(['newsroom', 'stage']);
 
 /** Everything in one scene at time t. */
-const SceneView: React.FC<{sb: LifeStoryboard; ps: PlannedScene; plan: LifePlan; t: number; hideText: boolean}> = ({sb, ps, plan, t, hideText}) => {
+const SceneView: React.FC<{sb: LifeStoryboard; ps: PlannedScene; plan: LifePlan; t: number; hideText: boolean; plates?: Record<string, string>}> = ({sb, ps, plan, t, hideText, plates}) => {
+	const plate = plates?.[plateKey(ps.scene.setting, ps.scene.clock)];
 	const pb = plan.beatAt(ps, t);
 	const b = pb.beat;
 	const tb = t - pb.start;
@@ -151,8 +155,9 @@ const SceneView: React.FC<{sb: LifeStoryboard; ps: PlannedScene; plan: LifePlan;
 	return (
 		<AbsoluteFill style={{clipPath: iris < 1 ? `circle(${(iris * 120).toFixed(2)}% at ${heroPos.x}px ${heroPos.y - 200}px)` : undefined}}>
 			<AbsoluteFill style={{transform: `scale(${zoom.toFixed(4)})`, transformOrigin: `${heroPos.x}px ${FLOOR_Y - 220}px`}}>
+				{plate ? <Plate src={plate} /> : null}
 				<svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{position: 'absolute', inset: 0}}>
-					<Place setting={setting} clock={ps.scene.clock ?? '12:00 PM'} t={t} id={`${ps.scene.id}`} />
+					{plate ? null : <Place setting={setting} clock={ps.scene.clock ?? '12:00 PM'} t={t} id={`${ps.scene.id}`} />}
 					{crowd ? (
 						<g transform={`translate(1260 ${FLOOR_Y - 20}) scale(2.1)`}>
 							<Crowd t={t} seed={ps.index} />
@@ -214,15 +219,16 @@ const SceneView: React.FC<{sb: LifeStoryboard; ps: PlannedScene; plan: LifePlan;
 	);
 };
 
-const TitleCard: React.FC<{sb: LifeStoryboard; plan: LifePlan; t: number; hideText: boolean}> = ({sb, plan, t, hideText}) => {
+const TitleCard: React.FC<{sb: LifeStoryboard; plan: LifePlan; t: number; hideText: boolean; plates?: Record<string, string>}> = ({sb, plan, t, hideText, plates}) => {
 	const first = sb.life.scenes[0];
 	const wake = t > plan.title.end * 0.55;
 	const k = ramp(t, 0.2, 0.75, EASE.out);
 	const cap = plan.hookCaptions.find((c) => t >= c.start && t < c.end);
 	return (
 		<AbsoluteFill>
+			{plates?.[plateKey(sb.life.scenes[0].setting, sb.life.scenes[0].clock)] ? <Plate src={plates[plateKey(sb.life.scenes[0].setting, sb.life.scenes[0].clock)]} /> : null}
 			<svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{position: 'absolute', inset: 0}}>
-				<Place setting={first.setting} clock={first.clock ?? '12:00 PM'} t={t} id="title" />
+				{plates?.[plateKey(first.setting, first.clock)] ? null : <Place setting={first.setting} clock={first.clock ?? '12:00 PM'} t={t} id="title" />}
 				<g transform={`translate(1480 ${FLOOR_Y}) scale(${FIG_SCALE})`}>
 					<Stickman pose={wake ? 'shocked' : 'slump'} face={wake ? 'starry' : 'sleepy'} who="hero" accessory={sb.life.accessory} t={t} />
 				</g>
@@ -281,7 +287,7 @@ const AskCard: React.FC<{sb: LifeStoryboard; plan: LifePlan; t: number; hideText
 	);
 };
 
-export const LifeVideo: React.FC<LifeProps> = ({storyboard, audioSrc, hideText, audit}) => {
+export const LifeVideo: React.FC<LifeProps> = ({storyboard, audioSrc, hideText, audit, plates}) => {
 	const frame = useCurrentFrame();
 	const {fps} = useVideoConfig();
 	const plan = useMemo(() => planLife(storyboard), [storyboard]);
@@ -291,8 +297,8 @@ export const LifeVideo: React.FC<LifeProps> = ({storyboard, audioSrc, hideText, 
 	return (
 		<LookContext.Provider value={look}>
 			<AbsoluteFill style={{background: LINK, overflow: 'hidden'}}>
-				{t < plan.title.end ? <TitleCard sb={storyboard} plan={plan} t={t} hideText={hideText} /> : null}
-				{ps ? <SceneView sb={storyboard} ps={ps} plan={plan} t={t} hideText={hideText} /> : null}
+				{t < plan.title.end ? <TitleCard sb={storyboard} plan={plan} t={t} hideText={hideText} plates={plates} /> : null}
+				{ps ? <SceneView sb={storyboard} ps={ps} plan={plan} t={t} hideText={hideText} plates={plates} /> : null}
 				{t >= plan.ask.start && t < plan.endCardStart ? <AskCard sb={storyboard} plan={plan} t={t - plan.ask.start} hideText={hideText} /> : null}
 				{!hideText && t < plan.endCardStart ? (
 					<div style={{position: 'absolute', right: 44, top: 44, fontFamily: LFONT, fontWeight: 700, fontSize: 28, letterSpacing: '0.12em', color: '#ffffff', background: 'rgba(31,29,36,0.75)', borderRadius: 999, padding: '8px 22px', opacity: 0.85}}>

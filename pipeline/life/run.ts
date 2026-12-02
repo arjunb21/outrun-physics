@@ -14,6 +14,7 @@ import BRAND from '../../src/brand.json';
 import {runLifeEngine, type LifeIdea} from './engine';
 import {recordNarration} from './voice';
 import {buildLifeSoundtrack} from './audio';
+import {cleanPlates, renderPlates} from './blender';
 import {askJson, LlmAuthError} from '../llm';
 import {claudeCliReady} from '../llm/claude-cli';
 import {runFrameQa} from '../qa/frames';
@@ -87,7 +88,16 @@ export const runLife = async (ctx: JourneyRunContext) => {
 	const totalFrames = Math.round(plan.totalSec * fps);
 	log.ok(`Life: "${sb.meta.title}" — ${plan.scenes.length} scenes, ${plan.words} words, ${(plan.totalSec / 60).toFixed(1)} min`);
 	if (plan.totalSec < 480) log.warn(`The episode is ${(plan.totalSec / 60).toFixed(1)} min: under 8 minutes, so YouTube won't allow mid-roll ads`);
-	const props = {storyboard: sb, audioSrc: null, hideText: false, audit: false, fps};
+	let plates: Record<string, string> | undefined;
+	if (cfg.life.blender) {
+		log.step('Blender: rendering the 3D rooms');
+		try {
+			plates = renderPlates(sb, run.id);
+		} catch (e) {
+			log.warn(`Blender failed (${(e as Error).message.split('\n')[0]}); drawing the rooms in 2D instead`);
+		}
+	}
+	const props = {storyboard: sb, audioSrc: null, hideText: false, audit: false, fps, plates};
 
 	const qa = await runFrameQa({storyboard: null, outDir: path.join(run.dir, 'qa-1'), fps, frames: pickLifeFrames(sb, fps), composition: {id: 'LifeVideo', props}});
 	log.info(`Frame QA: ${qa.issues.length} issue(s)`);
@@ -116,7 +126,7 @@ export const runLife = async (ctx: JourneyRunContext) => {
 	log.ok(`Soundtrack: ${audio.seconds.toFixed(0)} s, ${audio.lufs.toFixed(1)} LUFS, ${audio.cues} cues, ${audio.music ? 'light mood music' : 'no music'}`);
 
 	const chunkDir = path.join(run.dir, `chunks-${fps}`);
-	const hash = createHash('sha256').update(JSON.stringify({sb, fps, scale, v: 'life-1'})).digest('hex');
+	const hash = createHash('sha256').update(JSON.stringify({sb, fps, scale, v: 'life-2', plates})).digest('hex');
 	const hashFile = path.join(chunkDir, 'storyboard.hash');
 	if (fs.existsSync(hashFile) && fs.readFileSync(hashFile, 'utf8') !== hash) fs.rmSync(chunkDir, {recursive: true, force: true});
 	fs.mkdirSync(chunkDir, {recursive: true});
@@ -149,7 +159,7 @@ export const runLife = async (ctx: JourneyRunContext) => {
 	if (final.problems.length === 0) log.ok('Final checks passed');
 
 	log.step('Thumbnail and upload pack');
-	const th = await stills({compositionId: 'LifeThumbnail', inputProps: {storyboard: sb}, frames: [0], outDir: run.dir, prefix: 'thumbnail'});
+	const th = await stills({compositionId: 'LifeThumbnail', inputProps: {storyboard: sb, plates}, frames: [0], outDir: run.dir, prefix: 'thumbnail'});
 	fs.copyFileSync(th.files[0], path.join(folder, 'thumbnail.png'));
 	let meta: UploadMetadata;
 	try {
@@ -176,7 +186,10 @@ export const runLife = async (ctx: JourneyRunContext) => {
 	if (!ctx.quick) addToHistory({date: ctx.today(), title: sb.meta.title, slug: sb.meta.slug, keywords: idea?.pitch.keywords ?? sb.life.question.toLowerCase().split(/\W+/).filter((w) => w.length > 3), folder});
 	run.done.push('finished');
 	ctx.saveState();
-	if (final.problems.length === 0) for (const p of [chunkDir, silent, wav, path.join(run.dir, 'final-frames')]) fs.rmSync(p, {recursive: true, force: true});
+	if (final.problems.length === 0) {
+		for (const p of [chunkDir, silent, wav, path.join(run.dir, 'final-frames')]) fs.rmSync(p, {recursive: true, force: true});
+		cleanPlates(run.id);
+	}
 	log.ok(`Done in ${Math.round((Date.now() - ctx.t0) / 60000)} min: ${folder}`);
 	await ctx.announce({ok: true, title: sb.meta.title, folder, detail: final.ok ? undefined : `Check summary.md: ${final.problems.length} warning(s)`});
 };
