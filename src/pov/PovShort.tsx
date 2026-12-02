@@ -14,7 +14,7 @@ const {fontFamily: FONT} = loadFont('normal', {weights: ['600', '800', '900'], s
 const FPS = 30;
 const GOLD = '#FFD43B';
 
-export type PovLineProps = {id: string; shot: PovShot; text: string; gold: string[]; start: number; dur: number};
+export type PovLineProps = {id: string; shot: PovShot; text: string; gold: string[]; start: number; dur: number; tag?: string};
 export type PovShortProps = {lines: PovLineProps[]; total: number; endStill?: string};
 
 // ------------------------------------------------------------ captions
@@ -56,7 +56,7 @@ const Caption: React.FC<{line: PovLineProps; y: number}> = ({line, y}) => {
 	const c = chunks[idx];
 	const local = frame - Math.round(c.from * FPS);
 	const pop = spring({frame: local, fps: FPS, config: {damping: 14, stiffness: 260, mass: 0.6}});
-	const gold = new Set(line.gold.map((g) => g.toLowerCase()));
+	const gold = new Set(line.gold.map(clean));
 	return (
 		<div style={{position: 'absolute', left: 60, right: 60, top: y, display: 'flex', justifyContent: 'center'}}>
 			<div
@@ -103,22 +103,20 @@ const PHONES: Record<string, {time: string; sky: [string, string]; msgs: Msg[]}>
 		time: '19:41',
 		sky: ['#2a1d3d', '#c76b4a'],
 		msgs: [
-			{from: 'you', text: 'dinner tonight? 8pm?', at: 0.2},
-			{from: 'him', text: 'cant. middle of a puzzle', at: 1.6},
-			{from: 'him', text: 'its a really good one', at: 2.6},
+			{from: 'you', text: 'dinner tonight? 8pm?', at: 0.05},
+			{from: 'him', text: 'cant. middle of a puzzle', at: 0.8},
+			{from: 'him', text: 'its a really good one', at: 1.5},
 		],
 	},
 };
 
-const Phone: React.FC<{kind: string}> = ({kind}) => {
+const PhoneFrame: React.FC<{time: string; sky: [string, string]; children: React.ReactNode}> = ({time, sky, children}) => {
 	const frame = useCurrentFrame();
-	const t = frame / FPS;
-	const p = PHONES[kind];
 	const rise = spring({frame, fps: FPS, config: {damping: 18, stiffness: 120}});
 	const W = 720;
 	const H = 1340;
 	return (
-		<AbsoluteFill style={{background: `linear-gradient(180deg, ${p.sky[0]} 0%, ${p.sky[1]} 100%)`}}>
+		<AbsoluteFill style={{background: `linear-gradient(180deg, ${sky[0]} 0%, ${sky[1]} 100%)`}}>
 			{/* soft blurred room lights behind the phone */}
 			{[0, 1, 2, 3, 4, 5].map((k) => (
 				<div
@@ -151,49 +149,191 @@ const Phone: React.FC<{kind: string}> = ({kind}) => {
 			>
 				<div style={{width: '100%', height: '100%', borderRadius: 70, background: '#f4f5f8', overflow: 'hidden', position: 'relative', fontFamily: FONT}}>
 					<div style={{display: 'flex', justifyContent: 'space-between', padding: '26px 52px 0', fontSize: 30, fontWeight: 800, color: '#111'}}>
-						<span>{p.time}</span>
+						<span>{time}</span>
 						<span style={{display: 'flex', gap: 5, alignItems: 'flex-end'}}>
 							{[12, 18, 24].map((h) => (
 								<span key={h} style={{width: 8, height: h, background: '#111', borderRadius: 2}} />
 							))}
 						</span>
 					</div>
-					<div style={{textAlign: 'center', marginTop: 26}}>
-						<div style={{width: 96, height: 96, borderRadius: '50%', background: '#24324f', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8ec5e8', fontSize: 44, fontWeight: 900}}>T</div>
-						<div style={{fontSize: 30, fontWeight: 800, color: '#111', marginTop: 10}}>Theo</div>
-					</div>
-					<div style={{height: 2, background: '#dfe2e8', margin: '24px 0 10px'}} />
-					<div style={{padding: '10px 34px', display: 'flex', flexDirection: 'column', gap: 22}}>
-						{p.msgs
-							.filter((m) => t >= m.at)
-							.map((m, k) => {
-								const s = spring({frame: frame - Math.round(m.at * FPS), fps: FPS, config: {damping: 14, stiffness: 240}});
-								const mine = m.from === 'you';
-								return (
-									<div key={k} style={{display: 'flex', justifyContent: mine ? 'flex-end' : 'flex-start'}}>
-										<div
-											style={{
-												maxWidth: 560,
-												padding: '24px 32px',
-												borderRadius: 38,
-												fontSize: 44,
-												fontWeight: 600,
-												lineHeight: 1.25,
-												background: mine ? '#2f80ed' : '#e4e6eb',
-												color: mine ? 'white' : '#111',
-												transform: `scale(${s})`,
-												transformOrigin: mine ? 'right bottom' : 'left bottom',
-											}}
-										>
-											{m.text}
-										</div>
-									</div>
-								);
-							})}
-					</div>
+					{children}
 				</div>
 			</div>
 		</AbsoluteFill>
+	);
+};
+
+const ChatScreen: React.FC<{msgs: Msg[]}> = ({msgs}) => {
+	const frame = useCurrentFrame();
+	const t = frame / FPS;
+	return (
+		<>
+			<div style={{textAlign: 'center', marginTop: 26}}>
+				<div style={{width: 96, height: 96, borderRadius: '50%', background: '#24324f', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8ec5e8', fontSize: 44, fontWeight: 900}}>T</div>
+				<div style={{fontSize: 30, fontWeight: 800, color: '#111', marginTop: 10}}>Theo</div>
+			</div>
+			<div style={{height: 2, background: '#dfe2e8', margin: '24px 0 10px'}} />
+			<div style={{padding: '10px 34px', display: 'flex', flexDirection: 'column', gap: 22}}>
+				{msgs
+					.filter((m) => t >= m.at)
+					.map((m, k) => {
+						const s = spring({frame: frame - Math.round(m.at * FPS), fps: FPS, config: {damping: 14, stiffness: 240}});
+						const mine = m.from === 'you';
+						return (
+							<div key={k} style={{display: 'flex', justifyContent: mine ? 'flex-end' : 'flex-start'}}>
+								<div
+									style={{
+										maxWidth: 560,
+										padding: '24px 32px',
+										borderRadius: 38,
+										fontSize: 44,
+										fontWeight: 600,
+										lineHeight: 1.25,
+										background: mine ? '#2f80ed' : '#e4e6eb',
+										color: mine ? 'white' : '#111',
+										transform: `scale(${s})`,
+										transformOrigin: mine ? 'right bottom' : 'left bottom',
+									}}
+								>
+									{m.text}
+								</div>
+							</div>
+						);
+					})}
+			</div>
+		</>
+	);
+};
+
+const Star: React.FC<{size: number; fill: string}> = ({size, fill}) => (
+	<svg width={size} height={size} viewBox="0 0 24 24">
+		<polygon points="12,2 14.9,8.6 22,9.3 16.6,14 18.2,21 12,17.3 5.8,21 7.4,14 2,9.3 9.1,8.6" fill={fill} />
+	</svg>
+);
+
+/** The VC's latest bet: a sandwich-rating app that just raised ten million. */
+export const VC_BANNER_AT = 2.1;
+const VcScreen: React.FC = () => {
+	const frame = useCurrentFrame();
+	const pop = spring({frame: frame - Math.round(VC_BANNER_AT * FPS), fps: FPS, config: {damping: 11, stiffness: 200}});
+	const layer = (h: number, c: string, r = 10, w = 150) => <div style={{width: w, height: h, background: c, borderRadius: r, margin: '0 auto'}} />;
+	return (
+		<div style={{padding: '40px 44px 0', position: 'relative', height: '100%'}}>
+			<div style={{display: 'flex', gap: 34, alignItems: 'center'}}>
+				<div style={{width: 200, height: 200, borderRadius: 46, background: 'linear-gradient(160deg,#4dabf7,#1c64d1)', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 5, boxShadow: '0 10px 24px rgba(0,0,0,0.18)'}}>
+					{layer(34, '#f3c27a', 30)}
+					{layer(14, '#5cbf4a', 8, 160)}
+					{layer(14, '#e0453a', 8, 140)}
+					{layer(12, '#ffe066', 6, 156)}
+					{layer(28, '#e7b065', 16)}
+				</div>
+				<div>
+					<div style={{fontSize: 54, fontWeight: 900, color: '#111'}}>Sandwichly</div>
+					<div style={{fontSize: 30, fontWeight: 600, color: '#666', marginTop: 6}}>Rate every sandwich you eat</div>
+					<div style={{display: 'flex', gap: 4, marginTop: 14, alignItems: 'center'}}>
+						{[0, 1, 2, 3, 4].map((k) => (
+							<Star key={k} size={34} fill="#f5b301" />
+						))}
+						<span style={{fontSize: 30, fontWeight: 800, color: '#111', marginLeft: 10}}>4.9</span>
+					</div>
+				</div>
+			</div>
+			<div style={{marginTop: 46, display: 'flex', flexDirection: 'column', gap: 20}}>
+				{[
+					['BLT, corner deli', '10/10, life changing'],
+					['Ham and cheese', '6/10, honest'],
+					['Gas station tuna', '2/10, brave'],
+				].map(([a, b], k) => (
+					<div key={k} style={{background: '#e9ebf0', borderRadius: 30, padding: '22px 30px'}}>
+						<div style={{fontSize: 36, fontWeight: 800, color: '#111'}}>{a}</div>
+						<div style={{fontSize: 30, fontWeight: 600, color: '#555', marginTop: 4}}>{b}</div>
+					</div>
+				))}
+			</div>
+			<div
+				style={{
+					position: 'absolute',
+					left: 30,
+					right: 30,
+					top: 560,
+					padding: '34px 30px',
+					borderRadius: 36,
+					background: '#16a34a',
+					color: 'white',
+					textAlign: 'center',
+					transform: `scale(${pop}) rotate(${interpolate(pop, [0, 1], [-8, -3])}deg)`,
+					boxShadow: '0 18px 40px rgba(0,0,0,0.3)',
+				}}
+			>
+				<div style={{fontSize: 34, fontWeight: 800, opacity: 0.9}}>JUST RAISED</div>
+				<div style={{fontSize: 78, fontWeight: 900, lineHeight: 1.05}}>$10,000,000</div>
+				<div style={{fontSize: 34, fontWeight: 800, opacity: 0.9}}>Series A</div>
+			</div>
+			{pop > 0.05
+				? Array.from({length: 26}, (_, k) => {
+						const t = Math.max(0, frame - Math.round(VC_BANNER_AT * FPS)) / FPS;
+						const ang = (k / 26) * Math.PI * 2 + k;
+						const d = 120 + t * (380 + (k % 5) * 60);
+						return (
+							<div
+								key={k}
+								style={{
+									position: 'absolute',
+									left: 338 + Math.cos(ang) * d,
+									top: 700 + Math.sin(ang) * d * 0.8 + t * t * 500,
+									width: 18,
+									height: 10,
+									borderRadius: 3,
+									background: ['#ffd43b', '#ff6b6b', '#4dabf7', '#51cf66'][k % 4],
+									transform: `rotate(${k * 40 + t * 400}deg)`,
+									opacity: Math.max(0, 1 - t / 2.2),
+								}}
+							/>
+						);
+					})
+				: null}
+		</div>
+	);
+};
+
+const Phone: React.FC<{kind: string}> = ({kind}) => {
+	if (kind === 'phone-vc')
+		return (
+			<PhoneFrame time="11:02" sky={['#1f3b2f', '#c9a64a']}>
+				<VcScreen />
+			</PhoneFrame>
+		);
+	const p = PHONES[kind];
+	return (
+		<PhoneFrame time={p.time} sky={p.sky}>
+			<ChatScreen msgs={p.msgs} />
+		</PhoneFrame>
+	);
+};
+
+// ------------------------------------------------------------ job label
+const JobTag: React.FC<{label: string}> = ({label}) => {
+	const frame = useCurrentFrame();
+	const s = spring({frame, fps: FPS, config: {damping: 13, stiffness: 220}});
+	return (
+		<div style={{position: 'absolute', top: 96, left: 0, right: 0, display: 'flex', justifyContent: 'center'}}>
+			<div
+				style={{
+					fontFamily: FONT,
+					fontWeight: 900,
+					fontSize: 46,
+					letterSpacing: 3,
+					color: GOLD,
+					background: 'rgba(11,11,15,0.82)',
+					border: `4px solid ${GOLD}`,
+					borderRadius: 60,
+					padding: '14px 40px',
+					transform: `scale(${s}) translateY(${(1 - s) * -40}px)`,
+				}}
+			>
+				{label}
+			</div>
+		</div>
 	);
 };
 
@@ -228,7 +368,7 @@ const EndCard: React.FC<{still?: string}> = ({still}) => {
 };
 
 // ------------------------------------------------------------ the Short
-const captionY = (shot: PovShot) => (shot.startsWith('phone') ? 200 : shot === 'note' ? 1480 : shot === 'end' ? 1500 : 1180);
+const captionY = (shot: PovShot) => (shot.startsWith('phone') ? 250 : shot === 'note' ? 1480 : shot === 'end' ? 1500 : 1180);
 
 export const PovShort: React.FC<PovShortProps> = ({lines, endStill}) => {
 	const {durationInFrames} = useVideoConfig();
@@ -240,6 +380,7 @@ export const PovShort: React.FC<PovShortProps> = ({lines, endStill}) => {
 				return (
 					<Sequence key={l.id} from={from} durationInFrames={Math.max(1, to - from)} name={`${l.id} ${l.shot}`}>
 						{l.shot === 'end' ? <EndCard still={endStill} /> : l.shot.startsWith('phone') ? <Phone kind={l.shot} /> : <OffthreadVideo src={staticFile(`pov/${l.id}.mp4`)} muted style={{width: '100%', height: '100%'}} />}
+						{l.tag ? <JobTag label={l.tag} /> : null}
 					</Sequence>
 				);
 			})}

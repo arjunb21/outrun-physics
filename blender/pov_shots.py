@@ -51,7 +51,7 @@ def box(sx, sy, sz, loc, color, parent=None, bevel=0.012, **kw):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
     o = bpy.context.object
     o.scale = (sx, sy, sz)
-    bpy.ops.object.transform_apply(scale=True)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     if bevel:
         mod = o.modifiers.new("b", "BEVEL")
         mod.width = bevel
@@ -107,8 +107,13 @@ PANTS = "#3a3f52"
 SHOE = "#20232c"
 
 
-def person(loc=(0, 0, 0), rot_z=0.0, sitting=False):
-    """A blocky friend in a fleece vest. Faces -Y. Returns its joints for posing."""
+def person(loc=(0, 0, 0), rot_z=0.0, sitting=False, shirt=None, vest="fleece", sleeve=None, tie=None,
+           pants=None, hair=None, skin=None, shades=False, eyebags=False):
+    """A blocky character. Faces -Y. Returns its joints for posing.
+    Default: the quant friend in a fleece vest. vest: "fleece", a colour (a blazer), or None.
+    sleeve: arm colour (a blazer's), tie: tie colour, shades: sunglasses, eyebags: tired eyes."""
+    SHIRT_, PANTS_, HAIR_, SKIN_ = shirt or SHIRT, pants or PANTS, hair or HAIR, skin or SKIN
+    SLEEVE_ = sleeve or SHIRT_
     root = empty(loc, name="root")
     root.rotation_euler = (0, 0, rot_z)
     hip_z = 0.86
@@ -116,35 +121,50 @@ def person(loc=(0, 0, 0), rot_z=0.0, sitting=False):
     j = {"root": root, "body": body}
     for side, x in (("l", -0.11), ("r", 0.11)):
         hip = empty((x, 0, hip_z), parent=body, name=f"hip_{side}")
-        box(0.17, 0.19, 0.44, (0, 0, -0.22), PANTS, parent=hip)
+        box(0.17, 0.19, 0.44, (0, 0, -0.22), PANTS_, parent=hip)
         knee = empty((0, 0, -0.44), parent=hip, name=f"knee_{side}")
-        box(0.15, 0.17, 0.42, (0, 0, -0.21), PANTS, parent=knee)
+        box(0.15, 0.17, 0.42, (0, 0, -0.21), PANTS_, parent=knee)
         box(0.17, 0.3, 0.09, (0, -0.06, -0.45), SHOE, parent=knee)
         j[f"hip_{side}"], j[f"knee_{side}"] = hip, knee
     torso = empty((0, 0, hip_z), parent=body, name="torso")
-    box(0.48, 0.27, 0.62, (0, 0, 0.31), SHIRT, parent=torso)
-    box(0.5, 0.29, 0.52, (0, 0, 0.29), VEST, parent=torso, rough=0.95)
-    box(0.06, 0.012, 0.36, (0.07, -0.15, 0.36), "#3d4c72", parent=torso)  # vest zip line
+    box(0.48, 0.27, 0.62, (0, 0, 0.31), SHIRT_, parent=torso)
+    if vest == "fleece":
+        box(0.5, 0.29, 0.52, (0, 0, 0.29), VEST, parent=torso, rough=0.95)
+        box(0.06, 0.012, 0.36, (0.07, -0.15, 0.36), "#3d4c72", parent=torso)  # vest zip line
+    elif vest:  # an open blazer: two front panels and a back
+        for x in (-0.16, 0.16):
+            box(0.17, 0.29, 0.6, (x, 0, 0.3), vest, parent=torso, rough=0.7)
+        box(0.5, 0.1, 0.6, (0, 0.1, 0.3), vest, parent=torso, rough=0.7)
+    if tie:
+        box(0.07, 0.012, 0.4, (0, -0.142, 0.36), tie, parent=torso, bevel=0.004)
+        box(0.09, 0.014, 0.06, (0, -0.143, 0.57), tie, parent=torso, bevel=0.004)
     j["torso"] = torso
     for side, x in (("l", -0.31), ("r", 0.31)):
         sh = empty((x, 0, 0.56), parent=torso, name=f"shoulder_{side}")
-        box(0.13, 0.14, 0.34, (0, 0, -0.17), SHIRT, parent=sh)
+        box(0.13, 0.14, 0.34, (0, 0, -0.17), SLEEVE_, parent=sh)
         el = empty((0, 0, -0.34), parent=sh, name=f"elbow_{side}")
-        box(0.12, 0.13, 0.3, (0, 0, -0.15), SHIRT, parent=el)
-        box(0.11, 0.12, 0.11, (0, 0, -0.35), SKIN, parent=el)
+        box(0.12, 0.13, 0.3, (0, 0, -0.15), SLEEVE_, parent=el)
+        box(0.11, 0.12, 0.11, (0, 0, -0.35), SKIN_, parent=el)
         j[f"shoulder_{side}"], j[f"elbow_{side}"] = sh, el
     neck = empty((0, 0, 0.64), parent=torso, name="neck")
-    box(0.11, 0.11, 0.08, (0, 0, 0.03), SKIN, parent=neck)
+    box(0.11, 0.11, 0.08, (0, 0, 0.03), SKIN_, parent=neck)
     head = empty((0, 0, 0.07), parent=neck, name="head")
-    box(0.36, 0.32, 0.38, (0, 0, 0.2), SKIN, parent=head, bevel=0.03)
-    box(0.38, 0.34, 0.1, (0, 0.01, 0.4), HAIR, parent=head, bevel=0.02)
-    box(0.38, 0.1, 0.26, (0, 0.13, 0.27), HAIR, parent=head, bevel=0.01)
+    box(0.36, 0.32, 0.38, (0, 0, 0.2), SKIN_, parent=head, bevel=0.03)
+    box(0.38, 0.34, 0.1, (0, 0.01, 0.4), HAIR_, parent=head, bevel=0.02)
+    box(0.38, 0.1, 0.26, (0, 0.13, 0.27), HAIR_, parent=head, bevel=0.01)
     for x in (-0.085, 0.085):
-        box(0.045, 0.02, 0.06, (x, -0.162, 0.24), "#15151a", parent=head, bevel=0.004)
-        box(0.08, 0.02, 0.018, (x, -0.163, 0.3), HAIR, parent=head, bevel=0.003)
+        box(0.045, 0.02, 0.06 if not eyebags else 0.035, (x, -0.162, 0.24 if not eyebags else 0.235), "#15151a", parent=head, bevel=0.004)
+        box(0.08, 0.02, 0.018, (x, -0.163, 0.3), HAIR_, parent=head, bevel=0.003)
+        if eyebags:
+            box(0.06, 0.02, 0.02, (x, -0.163, 0.205), "#7a5a8a", parent=head, bevel=0.003)
+    if shades:
+        box(0.34, 0.03, 0.08, (0, -0.172, 0.245), "#0c0c10", parent=head, bevel=0.01, rough=0.15, metal=0.3)
     box(0.05, 0.05, 0.07, (0, -0.175, 0.18), "#b37650", parent=head, bevel=0.01)
     mouth = box(0.1, 0.02, 0.016, (0, -0.162, 0.1), "#6b3a2a", parent=head, bevel=0.003)
-    j["head"], j["neck"], j["mouth"] = head, neck, mouth
+    corners = [box(0.03, 0.02, 0.04, (x, -0.162, 0.118), "#6b3a2a", parent=head, bevel=0.003) for x in (-0.062, 0.062)]
+    for c in corners:
+        c.scale = (0.001, 0.001, 0.001)
+    j["head"], j["neck"], j["mouth"], j["corners"] = head, neck, mouth, corners
     if sitting:
         body.location = (0, 0, -0.42)
         for s in ("l", "r"):
@@ -165,8 +185,15 @@ def idle(j, frames, look=0.0, seed=1):
         key(j["head"], f, rotation_euler=(math.radians(2 * math.sin(t * 0.9)), 0, math.radians(look + 6 * math.sin(t * 0.7 + seed))))
 
 
-def smile(j, amount):
-    j["mouth"].scale = (1 + 0.5 * amount, 1, 1 + 0.6 * amount)
+def smile(j, amount, frame=None):
+    """A smile: the mouth widens and its corners rise. With frame, keys it for animation."""
+    j["mouth"].scale = (1 + 0.25 * amount, 1, 1)
+    a = max(0.001, amount)
+    for c in j["corners"]:
+        c.scale = (a, a, a)
+    if frame is not None:
+        for o in [j["mouth"], *j["corners"]]:
+            o.keyframe_insert("scale", frame=frame)
 
 
 # ---------------------------------------------------------------- sets
@@ -347,6 +374,80 @@ def card_table():
 
 
 # ---------------------------------------------------------------- camera
+def wall_clock(loc, hour, minute, face="#f4f4f2"):
+    """A round clock on the back wall (facing -Y) showing hour:minute."""
+    cyl(0.22, 0.04, loc, face, verts=28, rot=(math.radians(90), 0, 0), rough=0.5)
+    cyl(0.235, 0.03, (loc[0], loc[1] + 0.012, loc[2]), "#22252e", verts=28, rot=(math.radians(90), 0, 0))
+    for hand, length, ang in (("h", 0.11, (hour % 12 + minute / 60) * 30), ("m", 0.17, minute * 6)):
+        a = math.radians(ang)
+        box(0.016, 0.01, length, (loc[0] + math.sin(a) * length / 2, loc[1] - 0.03, loc[2] + math.cos(a) * length / 2), "#111111", bevel=0).rotation_euler = (0, a, 0)
+
+
+def banker_office():
+    """A bank's late-night office: a big screen showing slide 40, takeaway cups, 3 AM on the clock."""
+    room(wall="#cfd3da", floor="#3b4150", night=True)
+    # the big screen on the back wall with the pitch-book slide
+    box(2.1, 0.06, 1.35, (-1.55, 2.46, 1.95), "#15171c", bevel=0.01)
+    box(1.98, 0.02, 1.23, (-1.55, 2.425, 1.95), "#f6f7f9", emit=1.1, bevel=0)
+    box(1.98, 0.015, 0.16, (-1.55, 2.41, 2.48), "#0d2a52", emit=0.8, bevel=0)  # title bar
+    text("PROJECT FALCON  |  40", (-1.9, 2.4, 2.48), 0.07, "#ffffff")
+    for i in range(4):
+        box(0.95 - i * 0.12, 0.012, 0.035, (-2.05 + (0.95 - i * 0.12) / 2 - 0.45, 2.405, 2.2 - i * 0.12), "#9aa3b2", emit=0.6, bevel=0)
+    for i, h in enumerate((0.2, 0.32, 0.27, 0.45)):
+        box(0.1, 0.012, h, (-2.2 + i * 0.16, 2.405, 1.45 + h / 2), "#2f6fb5", emit=0.7, bevel=0)
+    # the logo, a hair off its guide box, and the red circle around it
+    box(0.22, 0.012, 0.22, (-0.92, 2.405, 1.66), "#2f6fb5", emit=0.8, bevel=0)
+    box(0.22, 0.008, 0.012, (-0.95, 2.402, 1.54), "#c0c4cc", emit=0.6, bevel=0)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.2, minor_radius=0.012, location=(-0.92, 2.39, 1.66), rotation=(math.radians(90), 0, 0))
+    bpy.context.object.data.materials.append(mat("#e02a2a", emit=2.5))
+    wall_clock((-0.3, 2.45, 2.75), 3, 7)
+    # desk, laptop (facing him), cups
+    box(1.7, 0.8, 0.05, (0, 0.55, 0.76), "#5a4636", bevel=0.01)
+    for sx in (-0.78, 0.78):
+        box(0.05, 0.7, 0.74, (sx, 0.55, 0.37), "#3a2e24", bevel=0.005)
+    box(0.5, 0.34, 0.02, (0.05, 0.6, 0.79), "#b9bec7", bevel=0.005, metal=0.6, rough=0.3)
+    lid = box(0.5, 0.02, 0.34, (0.05, 0.44, 0.96), "#b9bec7", bevel=0.005, metal=0.6, rough=0.3)
+    lid.rotation_euler = (math.radians(-12), 0, 0)
+    random.seed(5)
+    for i in range(7):
+        x = -0.65 + (i % 4) * 0.12 + random.random() * 0.03
+        y = 0.35 + (i // 4) * 0.16
+        cyl(0.04, 0.13, (x, y, 0.85), "#f2efe8", verts=10, rough=0.6)
+        cyl(0.042, 0.02, (x, y, 0.925), "#2a2a2a", verts=10)
+    bpy.ops.object.light_add(type="POINT", location=(0.05, 0.3, 1.05))
+    g = bpy.context.object
+    g.data.energy = 25
+    g.data.color = (0.75, 0.85, 1.0)  # laptop glow on his face
+
+
+def cafe():
+    """A café that just got bought: chalkboard menu with the old price crossed out."""
+    room(wall="#e9dcc6", floor="#b98a5c", window=False)
+    box(3.4, 0.7, 1.0, (0, 1.6, 0.5), "#4a3326", bevel=0.02)       # counter
+    box(3.5, 0.75, 0.06, (0, 1.58, 1.03), "#e8e2d6", bevel=0.01, rough=0.4)
+    box(0.5, 0.4, 0.45, (-1.0, 1.7, 1.28), "#b8bcc2", bevel=0.02, metal=0.7, rough=0.3)  # espresso machine
+    for i in range(3):
+        cyl(0.05, 0.11, (-0.3 + i * 0.13, 1.5, 1.115), "#ffffff", verts=12, rough=0.4)
+    # chalkboard menu
+    box(2.4, 0.06, 1.25, (0.2, 2.47, 2.25), "#2b2f2c", bevel=0.02, rough=0.95)
+    box(2.5, 0.08, 1.35, (0.2, 2.5, 2.25), "#7a5233", bevel=0.02)
+    text("LATTE", (-0.45, 2.42, 2.6), 0.2, "#f2f2ee")
+    text("$4", (0.55, 2.42, 2.6), 0.2, "#f2f2ee")
+    box(0.36, 0.012, 0.035, (0.55, 2.41, 2.6), "#e04a3a", emit=1.2, bevel=0).rotation_euler = (0, math.radians(-18), 0)
+    text("$11", (0.95, 2.42, 2.6), 0.24, "#ffd43b")
+    text("FLAT WHITE   $12", (0.2, 2.42, 2.22), 0.12, "#f2f2ee")
+    text("WATER   $6", (0.2, 2.42, 1.95), 0.12, "#f2f2ee")
+    # banner
+    box(0.95, 0.03, 0.26, (-0.2, 1.23, 0.62), "#c0392b", emit=0.4, bevel=0.005)  # sign on the counter front
+    text("NEW OWNERS", (-0.2, 1.21, 0.62), 0.1, "#ffffff")
+    for x in (-1.0, 1.0):
+        cyl(0.16, 0.2, (x, 0.6, 2.7), "#2b2b2b", verts=12)
+        bpy.ops.object.light_add(type="POINT", location=(x, 0.6, 2.5))
+        l = bpy.context.object
+        l.data.energy = 70
+        l.data.color = (1, 0.8, 0.55)
+
+
 def camera(frames, start, end, look_start, look_end, lens=40):
     sc = bpy.context.scene
     bpy.ops.object.camera_add(location=start)
@@ -418,6 +519,27 @@ def shot(name, frames):
         j["shoulder_r"].rotation_euler = (math.radians(-35), 0, math.radians(-15))
         idle(j, frames, look=0)
         camera(frames, (0, -1.3, 1.5), (0, -1.0, 1.45), (0, 0.6, 0.95), (0, 0.8, 1.05), lens=38)
+    elif name == "banker":
+        banker_office(); lights(warm=0.6, night=True)
+        j = person((0.05, 0.95, 0), sitting=True, shirt="#f4f4f2", vest=None, tie="#8b1e2d", pants="#1f2433",
+                   hair="#3b2a1e", skin="#d9a27a", eyebags=True)
+        j["shoulder_l"].rotation_euler = (math.radians(-55), 0, math.radians(12))
+        j["shoulder_r"].rotation_euler = (math.radians(-55), 0, math.radians(-12))
+        j["elbow_l"].rotation_euler = (math.radians(-30), 0, 0)
+        j["elbow_r"].rotation_euler = (math.radians(-30), 0, 0)
+        j["neck"].rotation_euler = (math.radians(14), 0, math.radians(6))
+        idle(j, frames, look=0, seed=4)
+        camera(frames, (1.0, -2.0, 1.8), (0.7, -1.45, 1.65), (-0.55, 1.3, 1.6), (-0.45, 1.3, 1.5), lens=28)
+    elif name == "cafe":
+        cafe(); lights(warm=1.1)
+        j = person((0.55, 0.75, 0), shirt="#dfe8f5", vest="#1d2a44", sleeve="#1d2a44", pants="#c9b48a",
+                   hair="#c9a35a", skin="#e0b08c", shades=True)
+        j["shoulder_r"].rotation_euler = (math.radians(-75), 0, math.radians(-15))
+        j["elbow_r"].rotation_euler = (math.radians(-40), 0, 0)
+        cup = cyl(0.05, 0.12, (0, 0, -0.42), "#ffffff", verts=12, rough=0.4, parent=j["elbow_r"])
+        smile(j, 0.8)
+        idle(j, frames, look=-4, seed=6)
+        camera(frames, (-0.6, -2.4, 1.25), (-0.35, -1.8, 1.35), (0.35, 1.2, 1.75), (0.4, 1.2, 1.85), lens=28)
     elif name == "desk":
         room(night=True); lights(warm=0.7, night=True); monitors()
         bpy.ops.object.light_add(type="POINT", location=(-1.0, 1.4, 1.6))
@@ -444,9 +566,8 @@ def shot(name, frames):
     elif name == "smile":
         room(); lights(warm=1.2); couch()
         j = person((0, 1.2, 0), sitting=True)
-        for f in (1, int(frames * 0.4), frames):
-            smile(j, 0 if f == 1 else 1)
-            j["mouth"].keyframe_insert("scale", frame=f)
+        for f in (1, int(frames * 0.3), int(frames * 0.45), frames):
+            smile(j, 0 if f <= int(frames * 0.3) else 1, frame=f)
         idle(j, frames, look=-2)
         camera(frames, (0.1, -0.9, 1.45), (0.05, -0.55, 1.42), (0, 1.15, 1.25), (0, 1.15, 1.27), lens=50)
     else:

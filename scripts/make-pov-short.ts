@@ -34,12 +34,14 @@ import {OUTPUT_DIR, ROOT, WORK_DIR} from '../pipeline/util/paths';
 
 const FPS = 30;
 const LEAD = 0.25;
-const GAP = 0.35;
-const HOLD = 1.8;
-const DRAWN: PovShot[] = ['phone-gym', 'phone-dinner', 'end'];
-const MOOD: Partial<Record<PovShot, Mood>> = {couch: 'curious', 'phone-gym': 'curious', cards: 'sneaky', 'night-window': 'night', 'kitchen-morning': 'calm', end: 'calm'};
+const GAP = 0.15; // short breaths between lines, so the story flows
+const HOLD = 1.6;
+const DRAWN: PovShot[] = ['phone-vc', 'phone-gym', 'phone-dinner', 'end'];
+const MOOD: Partial<Record<PovShot, Mood>> = {couch: 'curious', banker: 'sneaky', 'kitchen-ask': 'curious', cards: 'sneaky', 'night-window': 'night', 'kitchen-morning': 'calm', end: 'calm'};
+// a soft whoosh into each friend in the comparison
+const WHOOSH: PovShot[] = ['banker', 'cafe', 'phone-vc', 'kitchen-ask'];
 // the phone texts pop in at these seconds into their line (kept in step with PHONES in PovShort.tsx)
-const TAPS: Partial<Record<PovShot, number[]>> = {'phone-gym': [0.3, 1.2, 2.4, 3.5], 'phone-dinner': [0.2, 1.6, 2.6]};
+const TAPS: Partial<Record<PovShot, number[]>> = {'phone-gym': [0.3, 1.2, 2.4, 3.5], 'phone-dinner': [0.05, 0.8, 1.5], 'phone-vc': [2.1]};
 
 const main = async () => {
 	const cfg = loadConfig();
@@ -50,14 +52,14 @@ const main = async () => {
 	// 1. narration
 	const missing = POV_SCRIPT.filter((l) => !fs.existsSync(path.join(voiceDir, `${l.id}.wav`)));
 	if (missing.length) {
-		fs.writeFileSync(path.join(voiceDir, 'job.json'), JSON.stringify({outDir: voiceDir, voice: cfg.life.voice, items: missing.map((l) => ({id: l.id, text: l.text, speed: l.speed}))}));
+		fs.writeFileSync(path.join(voiceDir, 'job.json'), JSON.stringify({outDir: voiceDir, voice: cfg.life.voice, items: missing.map((l) => ({id: l.id, text: l.say ?? l.text, speed: l.speed}))}));
 		execFileSync(kokoroPython(), [path.join(ROOT, 'scripts', 'tts_kokoro.py'), path.join(voiceDir, 'job.json')], {stdio: ['ignore', 'pipe', 'inherit']});
 	}
 	const dur = (id: string) => decodeAudio(path.join(voiceDir, `${id}.wav`)).L.length / SR;
 	let t = LEAD;
 	const lines = POV_SCRIPT.map((l) => {
 		const d = dur(l.id);
-		const line = {id: l.id, shot: l.shot, text: l.text, gold: l.gold, start: t, dur: d};
+		const line = {id: l.id, shot: l.shot, text: l.text, gold: l.gold, tag: l.tag, start: t, dur: d};
 		t += d + GAP;
 		return line;
 	});
@@ -109,6 +111,10 @@ const main = async () => {
 			const {buf, hit} = cue('tick', Math.round((l.start + at) * 100), {seconds: 0.2});
 			addInto(master, buf, Math.round((l.start + at) * SR) - hit, 0.35);
 		}
+	for (const l of lines.filter((x) => WHOOSH.includes(x.shot))) {
+		const {buf, hit} = cue('whoosh', 11 + Math.round(l.start * 10), {seconds: 0.7});
+		addInto(master, buf, Math.round(l.start * SR) - hit - Math.round(0.1 * SR), 0.22);
+	}
 	const fo = Math.round(1.0 * SR);
 	for (let i = n - fo; i < n; i++) {
 		const g = Math.sin((Math.PI / 2) * ((n - i) / fo));
@@ -148,7 +154,7 @@ POV: your friend is a quant trader #shorts
 
 ## Description
 \`\`\`text
-He estimates the coffee beans, makes a market on your guess, and tracks every card at game night. But in the morning, the coffee is waiting.
+Your banker friend is fixing a logo at 3 AM. Your private equity friend bought your café. Your VC friend funded a sandwich app. Your quant friend? He makes a market on everything. But in the morning, the coffee is waiting.
 
 A low-poly 3D short, made in Blender. Characters and story are fictional.
 
