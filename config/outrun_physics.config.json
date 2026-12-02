@@ -27,10 +27,13 @@
   },
   "cloud": {
     "video": false,
-    "shorts": true
+    "shorts": false
   },
   "rotation": [
-    "race",
     "life"
-  ]
+  ],
+  "shorts": {
+    "daily": false,
+    "enabled": false
+  }
 }
