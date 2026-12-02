@@ -48,7 +48,8 @@ const splitLong = (s: string): string[] => {
 	return [...splitLong(s.slice(0, cut).trim()), ...splitLong(s.slice(cut).trim())];
 };
 const captionChunks = (text: string, start: number, dur: number): Caption[] => {
-	const sentences = text.trim().match(/[^.!?]+[.!?]+["')]*|[^.!?]+$/g) ?? [text];
+	// a sentence ends at . ! or ? followed by a space, so "3.6 million" stays whole
+	const sentences = text.trim().split(/(?<=[.!?]["')]*)\s+/);
 	const parts = sentences.map((x) => x.trim()).filter(Boolean).flatMap(splitLong);
 	const total = parts.reduce((s, p) => s + p.length, 0);
 	let t = start;
