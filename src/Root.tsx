@@ -26,6 +26,7 @@ import lifeTest from './samples/life-test.json';
 import {RiemannShort, type RiemannShortProps} from './riemann/RiemannShort';
 import {MinimalShort, type MinimalShortProps} from './riemann/MinimalShort';
 import {PovShort, type PovShortProps} from './pov/PovShort';
+import {PvnpShort, type PvnpShortProps} from './pvnp/PvnpShort';
 
 const calculateLifeMetadata: CalculateMetadataFunction<LifeProps> = ({props}) => {
 	const fps = props.fps || 60;
@@ -181,6 +182,16 @@ export const RemotionRoot: React.FC = () => {
 				width={1080}
 				height={1920}
 				defaultProps={{lines: [{id: 'm01', beat: 'plane', text: 'Preview', start: 0.4, dur: 3}], total: 6} as MinimalShortProps}
+				calculateMetadata={({props}) => ({durationInFrames: Math.round(props.total * 60)})}
+			/>
+			<Composition
+				id="PvnpShort"
+				component={PvnpShort}
+				durationInFrames={3600}
+				fps={60}
+				width={1080}
+				height={1920}
+				defaultProps={{lines: [{id: 'n01', beat: 'plane', text: 'Preview', start: 0.4, dur: 3}], total: 6} as PvnpShortProps}
 				calculateMetadata={({props}) => ({durationInFrames: Math.round(props.total * 60)})}
 			/>
 			<Composition
