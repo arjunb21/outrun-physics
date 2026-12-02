@@ -34,5 +34,19 @@
     ],
     "folder": "output/2026-12-01-short-growing-stairs-vs-fastest-elevator-everest",
     "kind": "solo"
+  },
+  {
+    "date": "2026-12-02",
+    "title": "Light vs Your Birthday Balloon: Who Reaches Andromeda First?",
+    "slug": "light-vs-birthday-balloon-andromeda",
+    "keywords": [
+      "Andromeda",
+      "balloon",
+      "birthday",
+      "light-year",
+      "lifetime"
+    ],
+    "folder": "output/2026-12-02-short-light-vs-birthday-balloon-andromeda",
+    "kind": "solo"
   }
 ]
