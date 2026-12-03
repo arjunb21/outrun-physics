@@ -15,7 +15,7 @@
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import {Team} from './state';
+import {TEAM_DIR, Team} from './state';
 import {checkFrames, edit, judge, pack, research, revise, specProblems, write, type Idea, type Judgement, type Kind, type Pack, type Research} from './agents';
 import {CHECKLIST_FILE} from './prompts';
 import type {ShortSpec} from '../../src/shorts/spec';
@@ -39,7 +39,7 @@ const today = () => {
 };
 /** Alternate the two kinds: 2026-12-03 was an explainer (P vs NP), so 2026-12-04 is a POV. */
 export const kindFor = (date: string): Kind => {
-	const days = Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse('2026-12-03T12:00:00Z')) / 86_400_000);
+	const days = Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse('2026-12-04T12:00:00Z')) / 86_400_000);
 	return ((days % 2) + 2) % 2 === 0 ? 'explainer' : 'pov';
 };
 
@@ -220,8 +220,31 @@ const reviseRun = async (t: Team) => {
 	await produce(t, kind, spec, ap.idea);
 };
 
+/** One team run at a time (the launcher, a manual run and the app's revise all share it). */
+const RUN_LOCK = path.join(TEAM_DIR, 'run.lock');
+const takeLock = (): boolean => {
+	try {
+		const pid = Number(fs.readFileSync(RUN_LOCK, 'utf8'));
+		if (pid && pid !== process.pid) {
+			process.kill(pid, 0); // throws if that run has ended
+			return false;
+		}
+	} catch {
+		/* no lock, or a stale one */
+	}
+	fs.mkdirSync(TEAM_DIR, {recursive: true});
+	fs.writeFileSync(RUN_LOCK, String(process.pid));
+	process.on('exit', () => {
+		try {
+			if (Number(fs.readFileSync(RUN_LOCK, 'utf8')) === process.pid) fs.rmSync(RUN_LOCK);
+		} catch {}
+	});
+	return true;
+};
+
 const main = async () => {
 	startLogFile('team');
+	if (!takeLock()) return log.info('Another team run is still going; leaving it alone.');
 	const date = arg('date') ?? today();
 	const t = new Team(date);
 	try {

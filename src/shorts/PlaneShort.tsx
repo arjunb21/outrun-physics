@@ -16,16 +16,15 @@
  */
 import React, {useMemo} from 'react';
 import {AbsoluteFill, useCurrentFrame, useVideoConfig} from 'remotion';
-import {loadFont as loadCrimson} from '@remotion/google-fonts/CrimsonPro';
-import {loadFont as loadInter} from '@remotion/google-fonts/Inter';
+import {loadCrimsonPro, loadInter} from './localFonts';
 import {compile} from 'mathjs';
 import {EASE, ramp} from '../engine/core/motion';
 import BRAND from '../brand.json';
 import type {PlaneElement, PlaneSpec} from './spec';
 
-const crimson = loadCrimson('normal', {weights: ['400', '600'], subsets: ['latin']});
-loadCrimson('italic', {weights: ['400', '600'], subsets: ['latin']});
-const inter = loadInter('normal', {weights: ['400', '500', '600'], subsets: ['latin']});
+// fonts from public/fonts/ (no internet needed to render)
+const crimson = loadCrimsonPro();
+const inter = loadInter();
 const SERIF = crimson.fontFamily;
 const SANS = inter.fontFamily;
 

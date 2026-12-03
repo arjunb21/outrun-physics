@@ -19,3 +19,5 @@ public/pov
 
 # per-Short Blender clips made by scripts/render-pov-short.ts
 public/povspec/
+# fonts fetched by scripts/fetch-fonts.mjs (Google Fonts, OFL; not redistributed)
+public/fonts/

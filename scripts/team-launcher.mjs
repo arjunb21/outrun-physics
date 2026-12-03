@@ -54,6 +54,18 @@ try {
 	process.exit(0); // still running
 } catch {}
 
+// a team run started by hand or by the Agent Board app holds this lock
+try {
+	const pid = Number(fs.readFileSync(path.join(PROJECT, '.work.nosync', 'team', 'run.lock'), 'utf8'));
+	process.kill(pid, 0);
+	process.exit(0); // still running
+} catch {}
+
+// the fonts the Shorts render with (a one-time download; no-op once present)
+try {
+	execFileSync(process.execPath, [path.join(PROJECT, 'scripts', 'fetch-fonts.mjs')], {cwd: PROJECT, stdio: 'ignore', timeout: 60_000});
+} catch {}
+
 if (DRY) {
 	log(`dry run: would start the team (try ${tries.n + 1} of ${MAX_TRIES}), stage now ${state?.stage ?? 'none'}`);
 	process.exit(0);

@@ -14,10 +14,11 @@
  */
 import React from 'react';
 import {AbsoluteFill, Img, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
-import {loadFont} from '@remotion/google-fonts/Montserrat';
+import {loadMontserrat} from './localFonts';
 import type {PovSpec} from './spec';
 
-const {fontFamily: FONT} = loadFont('normal', {weights: ['600', '800', '900'], subsets: ['latin']});
+// font from public/fonts/ (no internet needed to render)
+const {fontFamily: FONT} = loadMontserrat();
 const FPS = 30;
 const GOLD = '#FFD43B';
 /** frames of overlap when a line comes in */
