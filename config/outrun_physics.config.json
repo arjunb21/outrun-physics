@@ -2,7 +2,25 @@
   "llm": {
     "provider": "claude-cli",
     "model": "opus",
-    "webFactCheck": true
+    "webFactCheck": true,
+    "stepModels": {
+      "team-research": "sonnet",
+      "team-write": "sonnet",
+      "team-edit": "opus",
+      "team-revise": "opus",
+      "team-judge": "opus",
+      "team-check": "sonnet",
+      "team-pack": "sonnet"
+    },
+    "stepEffort": {
+      "team-research": "medium",
+      "team-write": "medium",
+      "team-edit": "medium",
+      "team-revise": "medium",
+      "team-judge": "high",
+      "team-check": "low",
+      "team-pack": "low"
+    }
   },
   "idea": {
     "contestSize": 30,

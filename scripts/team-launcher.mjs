@@ -1,0 +1,76 @@
+// Outrun Physics agent team launcher (installed by scripts/schedule-install.sh as
+// com.outrun_physics.team). launchd starts it at the daily time and then every
+// hour while the Mac is awake (once on waking if it slept through). Each time:
+//  - today's Short already made (waiting for your OK, or done) -> nothing to do
+//  - otherwise run `npm run team` (it resumes where it stopped), at most
+//    MAX_TRIES times a day (a usage limit or a sleep can stop a run)
+// The team never uploads anything. HYPO_DRY_RUN=1 only logs what it would do.
+import {spawn, execFile, execFileSync} from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const PROJECT = '__PROJECT__';
+const HOUR = Number('__HOUR__');
+const MINUTE = Number('__MINUTE__');
+const MAX_TRIES = 4;
+const DRY = Boolean(process.env.HYPO_DRY_RUN);
+const SUPPORT = path.join(os.homedir(), 'Library', 'Application Support', 'Outrun_Physics');
+const LOCK = path.join(SUPPORT, 'team.lock');
+const TRIES = path.join(SUPPORT, 'team-tries.json');
+const PATH = [path.dirname(process.execPath), path.join(os.homedir(), '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(':');
+const stamp = () => new Date().toLocaleString('sv-SE');
+fs.mkdirSync(path.join(PROJECT, 'logs'), {recursive: true});
+const logFile = path.join(PROJECT, 'logs', 'team-agent.log');
+const log = (m) => fs.appendFileSync(logFile, `[${stamp()}] ${m}\n`);
+const notify = (msg) => execFile('/usr/bin/osascript', ['-e', `display notification "${msg.replace(/"/g, '\\"')}" with title "Outrun Physics team"`]);
+
+const now = new Date();
+const today = now.toLocaleDateString('sv-SE');
+const start = new Date(now);
+start.setHours(HOUR, MINUTE, 0, 0);
+if (now < start) process.exit(0); // too early today (an hourly tick before the daily time)
+
+const state = (() => {
+	try {
+		return JSON.parse(fs.readFileSync(path.join(PROJECT, '.work.nosync', 'team', today, 'state.json'), 'utf8'));
+	} catch {
+		return null;
+	}
+})();
+if (state && ['your-ok', 'done'].includes(state.stage)) process.exit(0);
+
+let tries = {date: today, n: 0};
+try {
+	const t = JSON.parse(fs.readFileSync(TRIES, 'utf8'));
+	if (t.date === today) tries = t;
+} catch {}
+if (tries.n >= MAX_TRIES) process.exit(0);
+
+// one run at a time
+try {
+	const pid = Number(fs.readFileSync(LOCK, 'utf8'));
+	process.kill(pid, 0);
+	process.exit(0); // still running
+} catch {}
+
+if (DRY) {
+	log(`dry run: would start the team (try ${tries.n + 1} of ${MAX_TRIES}), stage now ${state?.stage ?? 'none'}`);
+	process.exit(0);
+}
+fs.mkdirSync(SUPPORT, {recursive: true});
+fs.writeFileSync(TRIES, JSON.stringify({date: today, n: tries.n + 1}));
+log(`starting the team (try ${tries.n + 1} of ${MAX_TRIES})`);
+// bring the overnight cloud work (approved script) first, if there is any
+try {
+	execFileSync(process.execPath, [path.join(PROJECT, 'scripts', 'fetch-team.mjs')], {cwd: PROJECT, env: {...process.env, PATH}, stdio: ['ignore', fs.openSync(logFile, 'a'), fs.openSync(logFile, 'a')], timeout: 300_000});
+} catch (e) {
+	log(`fetching the overnight work failed: ${e.message.split('\n')[0]}`);
+}
+const child = spawn('/usr/bin/caffeinate', ['-i', 'npm', 'run', 'team'], {cwd: PROJECT, env: {...process.env, PATH}, stdio: ['ignore', fs.openSync(logFile, 'a'), fs.openSync(logFile, 'a')]});
+fs.writeFileSync(LOCK, String(child.pid));
+child.on('close', (code) => {
+	fs.rmSync(LOCK, {force: true});
+	log(`team run finished with exit code ${code}`);
+	if (code === 1 && tries.n + 1 >= MAX_TRIES) notify('The agent team could not finish today. See logs/team-agent.log.');
+});

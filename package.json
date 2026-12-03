@@ -50,6 +50,7 @@
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
     "make-video": "caffeinate -i tsx pipeline/make-video.ts",
+    "team": "caffeinate -i tsx pipeline/team/run.ts",
     "studio": "remotion studio",
     "typecheck": "tsc --noEmit -p .",
     "selftest": "tsx scripts/selftest.ts",

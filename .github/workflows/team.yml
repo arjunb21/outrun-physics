@@ -1,0 +1,84 @@
+name: Team overnight
+
+# The agent team's thinking (research, writing, story editing, judging) runs here
+# overnight, so it happens even while the Mac sleeps. The approved script is
+# locked (scripts/vault.mjs) and kept as a run artifact; at 10:00 the Mac's team
+# agent fetches it (scripts/fetch-team.mjs) and only does the rendering.
+# Nothing is ever uploaded anywhere.
+on:
+  schedule:
+    - cron: '23 2 * * *'
+    - cron: '53 2 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  TZ: Europe/Amsterdam
+  OUTRUN_CONFIG: '{"notify":{"macos":false,"openFolder":false}}'
+  CLAUDE_CODE_VERSION: '2.1.332'
+
+jobs:
+  think:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    concurrency:
+      group: team-think
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Off switch
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          on=$(node -p "(require('./config/outrun_physics.config.json').cloud || {}).team !== false")
+          # the 02:53 run is a second chance: skip it if tonight's work already succeeded
+          made=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=team-$(date +%Y-%m-%d)" -q '.total_count' || echo 0)
+          [ "$made" != "0" ] && [ "${{ github.event_name }}" = "schedule" ] && on=false && echo "Already made tonight."
+          echo "run=$on" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          npm ci --no-audit --no-fund
+          npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" --no-audit --no-fund
+      - name: Think
+        id: think
+        if: steps.gate.outputs.run == 'true'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OUTRUN_CLOUD: '1'
+        # the log stays inside the locked bundle (this repository is public)
+        run: |
+          mkdir -p logs
+          set +e
+          npx tsx pipeline/team/run.ts --stage think > logs/cloud-team-$(date +%Y-%m-%d-%H%M).log 2>&1
+          code=$?
+          set -e
+          echo "Finished with exit code $code"
+          exit $code
+      - name: Lock the approved script
+        if: always() && steps.gate.outputs.run == 'true'
+        env:
+          OUTRUN_VAULT_PASSWORD: ${{ secrets.OUTPUT_PASSWORD }}
+        run: |
+          day=$(date +%Y-%m-%d)
+          mkdir -p bundle/team bundle/logs
+          [ -d ".work.nosync/team/$day" ] && cp -R ".work.nosync/team/$day/." bundle/team/ || true
+          cp -R logs/. bundle/logs/ 2>/dev/null || true
+          node scripts/vault.mjs lock bundle "team-$day.opv"
+          echo "BUNDLE=team-$day" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: steps.think.outcome == 'success' && env.BUNDLE != ''
+        with:
+          name: ${{ env.BUNDLE }}
+          path: ${{ env.BUNDLE }}.opv
+          retention-days: 7
+          compression-level: 0
