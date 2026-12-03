@@ -52,5 +52,17 @@
       "proof"
     ],
     "folder": "output/2026-12-01-riemann-hypothesis-claude-proof-explained"
+  },
+  {
+    "date": "2026-12-02",
+    "title": "P vs NP Explained: Did AI Just Get Closer to Solving It?",
+    "slug": "p-vs-np-explained-did-ai-get-closer",
+    "keywords": [
+      "what",
+      "just",
+      "closer",
+      "solving"
+    ],
+    "folder": "output/2026-12-02-p-vs-np-explained-did-ai-get-closer"
   }
 ]
