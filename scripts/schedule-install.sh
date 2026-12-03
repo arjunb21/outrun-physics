@@ -54,7 +54,14 @@ PLISTEOF
   printf "Installed %s: backup for the cloud, checks at %02d:%02d and then hourly (log: %s)\n" "$LABEL" "$HOUR" "$MINUTE" "$PROJECT/logs/$NAME.log"
 }
 
-install_agent "com.outrun_physics.make-video" "pipeline/make-video.ts" "video-agent"
+# "schedule": {"video": false} turns the daily big video off (2026-12-03: Shorts only)
+if [ "$(node -e "const c=require('$PROJECT/config/outrun_physics.config.json');console.log((c.schedule&&c.schedule.video)===false?'off':'on')")" = "on" ]; then
+  install_agent "com.outrun_physics.make-video" "pipeline/make-video.ts" "video-agent"
+else
+  launchctl bootout "gui/$(id -u)/com.outrun_physics.make-video" 2>/dev/null || true
+  rm -f "$HOME/Library/LaunchAgents/com.outrun_physics.make-video.plist" "$SUPPORT/launcher-video-agent.mjs"
+  echo "Video agent off (schedule.video is false in the config): no daily big video."
+fi
 install_agent "com.outrun_physics.make-shorts" "pipeline/make-shorts.ts" "shorts-agent"
 echo "Runs with: $NODE (only while the Mac is awake)"
 echo "Test both now without making anything: npm run schedule:test"

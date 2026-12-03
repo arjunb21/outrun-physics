@@ -23,7 +23,8 @@
   },
   "schedule": {
     "hour": 10,
-    "minute": 0
+    "minute": 0,
+    "video": false
   },
   "cloud": {
     "video": false,
