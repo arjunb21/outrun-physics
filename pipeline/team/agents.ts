@@ -8,6 +8,7 @@ import {evaluate} from 'mathjs';
 import {askJson} from '../llm';
 import {loadHistory} from '../idea/history';
 import {planeSpecSchema, povSpecSchema, type PlaneSpec, type PovSpec, type ShortSpec} from '../../src/shorts/spec';
+import {checkPlaneSpec} from '../../scripts/render-plane-short';
 import {CHECKER, EDITOR, JUDGE, PACKER, RESEARCHER, WRITER, checklist} from './prompts';
 
 export type Kind = 'pov' | 'explainer';
@@ -181,7 +182,7 @@ export const specProblems = (spec: ShortSpec): string[] => {
 	}
 	const ids = new Set(spec.lines.map((l) => l.id));
 	if (ids.size !== spec.lines.length) p.push('line ids must be unique');
-	if (spec.kind === 'explainer') p.push(...planeProblems(spec));
+	if (spec.kind === 'explainer') p.push(...new Set([...planeProblems(spec), ...checkPlaneSpec(spec)]));
 	const words = spec.lines.reduce((n, l) => n + (l.say ?? l.text).split(/\s+/).length, 0);
 	const [lo, hi] = spec.kind === 'pov' ? [140, 250] : [180, 300];
 	if (words < lo || words > hi) p.push(`narration is ${words} words; aim for ${lo}-${hi}`);

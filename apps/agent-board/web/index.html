@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Board</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+	<main id="boardWrap">
+		<svg id="board" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid meet" aria-label="Agent team board"></svg>
+		<div id="banner" class="banner"><div class="big"></div><div class="small"></div></div>
+		<div id="emptyNote" hidden>No run yet <span>· the team is asleep</span></div>
+		<div id="demoTag" hidden>DEMO <button id="demoStop" title="Stop the demo and show the real team">Stop</button></div>
+		<button id="yourTurnPill" hidden>Your turn: watch the Short</button>
+
+		<div id="approval" hidden>
+			<div class="apCard">
+				<header class="apHead">
+					<div>
+						<div class="kicker">Your turn · the Short is ready</div>
+						<h2 id="apIdea">Today's Short</h2>
+					</div>
+					<button id="apHide" class="ghost" title="Look at the board for a moment">Peek at board</button>
+				</header>
+				<div class="apCols">
+					<div class="videoBox">
+						<video id="apVideo" controls loop playsinline muted></video>
+						<div id="apPlaceholder" hidden>
+							<div class="phIcon">▶</div>
+							<div class="phText">Sample video not found</div>
+							<div class="phSub"></div>
+						</div>
+					</div>
+					<div class="apSide">
+						<div class="label">Upload info <span class="hint">copy it when you publish</span></div>
+						<pre id="apInfo"></pre>
+						<div id="apActions" class="actions">
+							<button id="btnGood" class="good">Looks good</button>
+							<button id="btnChanges" class="changes">Ask for changes</button>
+						</div>
+						<div id="changeBox" hidden>
+							<textarea id="changeText" rows="4" placeholder="What should the team change? e.g. the hook needs a stronger first line; slow the voice in the last 5 seconds"></textarea>
+							<div class="actions">
+								<button id="btnSend" class="changes">Send to the team</button>
+								<button id="btnCancel" class="ghost">Cancel</button>
+							</div>
+						</div>
+						<div id="apStatus"></div>
+						<div class="fine">This app never uploads or posts anything. You publish it yourself.</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</main>
+
+	<aside id="panel">
+		<header class="brand">
+			<div class="logo">AGENT<span>BOARD</span></div>
+			<div class="sub">Outrun Physics team · <span id="pDate">no run yet</span></div>
+		</header>
+
+		<section class="card">
+			<div class="label">Today's idea <span id="pKind" class="pill">—</span></div>
+			<div id="pIdea" class="ideaText">No run yet</div>
+			<div id="pStage" class="stageLine"></div>
+		</section>
+
+		<section class="card">
+			<div class="label">Judge scores <span class="hint">pass = 9 or 10</span></div>
+			<div id="pRounds" class="rounds"><div class="empty">No script judged yet</div></div>
+		</section>
+
+		<section class="card">
+			<div class="label">Claude time today <span class="hint">normal day: 6–8 calls</span></div>
+			<div class="meter">
+				<div class="row"><span>Calls</span><b id="pCalls">0</b></div>
+				<div class="bar"><i id="pCallsBar"></i></div>
+				<div class="row"><span>Minutes</span><b id="pMins">0.0</b></div>
+				<div class="bar"><i id="pMinsBar"></i></div>
+			</div>
+		</section>
+
+		<section class="card ticker">
+			<div class="label">Latest</div>
+			<ol id="pEvents"><li class="empty">Nothing yet</li></ol>
+		</section>
+
+		<footer class="foot">
+			<div class="lights">
+				<span class="light awake"></span><span>Mac awake</span>
+				<span id="lTeam" class="light"></span><span id="pTeamWord">team quiet</span>
+			</div>
+			<div id="pUpdated">No run yet</div>
+		</footer>
+	</aside>
+</div>
+<script src="board.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>

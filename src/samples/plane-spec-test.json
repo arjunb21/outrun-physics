@@ -1,0 +1,43 @@
+{
+  "kind": "explainer",
+  "title": "Compound Interest, Explained on One Plane",
+  "slug": "compound-interest-plane",
+  "axes": {"x": "years", "y": "dollars"},
+  "view": {"xMin": "-0.11*13", "xMax": "0.89*13", "yMin": "-0.1*2600", "yMax": "0.9*2600", "yScale": "linear"},
+  "elements": [
+    {"id": "simple", "type": "curve", "expr": "1000 + 70*x", "from": "0", "color": "blue", "label": "simple 7%"},
+    {"id": "comp", "type": "curve", "expr": "1000 * 1.07^x", "from": "0", "color": "yellow", "label": "compound 7%"},
+    {"id": "start", "type": "point", "x": "0", "y": "1000", "color": "ink", "label": "$1,000"},
+    {"id": "double", "type": "hline", "at": "2000", "color": "ink", "dashed": true, "label": "doubled"},
+    {"id": "dC", "type": "point", "x": "log(2)/log(1.07)", "y": "2000", "color": "yellow", "label": "10.2 years"},
+    {"id": "dS", "type": "point", "x": "1000/70", "y": "2000", "color": "blue", "label": "14.3 years"},
+    {"id": "early", "type": "region", "under": "comp", "from": "0", "to": "log(2)/log(1.07)", "color": "yellow"},
+    {"id": "c30", "type": "point", "x": "30", "y": "1000 * 1.07^30", "color": "yellow", "label": "$7,612"},
+    {"id": "s30", "type": "point", "x": "30", "y": "1000 + 70*30", "color": "blue", "label": "$3,100"},
+    {"id": "at30", "type": "vline", "at": "30", "color": "ink", "dashed": true},
+    {"id": "gapnote", "type": "note", "x": "24", "y": "4600", "text": "the gap keeps growing", "color": "ink"},
+    {"id": "rule", "type": "card", "title": "the Rule of 72", "lines": ["years to double ≈ 72 ÷ rate", "72 ÷ 7 ≈ 10.3"], "position": "top"}
+  ],
+  "lines": [
+    {"id": "l01", "speed": 1.0, "mood": "calm", "formula": "$1,000 at 7% a year", "show": ["start"],
+     "text": "Put a thousand dollars away, earning seven percent a year. Across is time. Up is money."},
+    {"id": "l02", "speed": 1.0, "mood": "calm", "formula": "simple:  1000 + 70t", "formulaColor": "blue", "show": ["start", "simple"], "gold": ["straight line"],
+     "text": "Simple interest pays you seventy dollars, every year, forever. A straight line."},
+    {"id": "l03", "speed": 1.0, "mood": "curious", "formula": "compound:  1000 × 1.07ᵗ", "formulaColor": "yellow", "show": ["start", "simple", "comp"],
+     "text": "Compound interest pays interest on your interest. At first, you can barely tell them apart."},
+    {"id": "l04", "speed": 1.0, "mood": "curious", "formula": "doubling time", "show": ["simple", "comp", "double", "dC", "dS", "early"], "highlight": ["dC"], "gold": ["ten years"],
+     "view": {"xMin": "-0.11*17", "xMax": "0.89*17", "yMin": "-0.1*2600", "yMax": "0.9*2600", "yScale": "linear"},
+     "text": "But the compound money doubles in about ten years. Simple interest needs over fourteen."},
+    {"id": "l05", "speed": 1.0, "mood": "tense", "formula": "after 30 years", "show": ["simple", "comp", "c30", "s30", "at30", "gapnote"], "gold": ["over seven and a half"],
+     "view": {"xMin": "-0.11*36", "xMax": "0.89*36", "yMin": "-0.1*9000", "yMax": "0.9*9000", "yScale": "linear"},
+     "text": "Zoom out to thirty years. Simple has three thousand one hundred dollars. Compound has over seven and a half thousand."},
+    {"id": "l06", "speed": 1.0, "mood": "curious", "formula": "log scale: equal steps = equal ratios", "show": ["simple", "comp"], "highlight": ["comp"], "gold": ["straight line"],
+     "view": {"xMin": "-4", "xMax": "52", "yMin": "500", "yMax": "60000", "yScale": "log"},
+     "text": "On a log scale, compound growth is a straight line: the same doubling, again and again. Simple interest bends over and flattens."},
+    {"id": "l07", "speed": 1.0, "mood": "calm", "formula": "the shortcut", "show": ["simple", "comp", "rule"],
+     "text": "The shortcut is the rule of seventy-two. Divide seventy-two by the rate. Seventy-two over seven is about ten years."},
+    {"id": "l08", "speed": 1.0, "mood": "night", "formula": "time > timing", "formulaColor": "yellow", "show": ["simple", "comp"], "highlight": ["comp"], "gold": ["Start early"],
+     "view": {"xMin": "-0.11*36", "xMax": "0.89*36", "yMin": "-0.1*9000", "yMax": "0.9*9000", "yScale": "linear"},
+     "text": "Time does the heavy lifting. Start early, and the curve does the rest."}
+  ]
+}

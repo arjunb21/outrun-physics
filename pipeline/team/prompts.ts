@@ -48,6 +48,7 @@ elements (each has a unique id, shown when a line lists it in "show"):
 - card: small inset box with a title and up to 4 short lines, for a formula or fact that is not a curve
 view: xMin, xMax, yMin, yMax (expressions) and yScale linear or log (log needs yMin > 0). Each line may set a new view; the camera animates to it (zooming out to show growth is great).
 lines: 10-14, l01, l02...; each with formula, show (all ids visible during that line, cumulative as you like), optional highlight (ids that pulse), optional view, speed about 1.0, mood calm/curious/tense/night.
+Pitfalls the renderer cannot fix: keep points and vlines well inside the view (a point on the edge is cut in half); curves are drawn across the whole view including x < 0, so give growth curves like x^2 or 2^x from "0"; a log view needs yMin > 0 and about 10% of its height below y = 1 (e.g. yMin "10^-3.8" with yMax "10^34"); labels are typed text, so make them match the expression; never give two cards the same position; the 48-character formula limit includes any "\n" line break.
 Every number shown must come from an expression, never typed by hand. Narration 200-280 words in total (about 2.6 words per second). Spell numbers and symbols for the voice in "say" when needed (e.g. "two to the n", "N P").`;
 
 export const WRITER = (kind: 'pov' | 'explainer') => `You are the writer of a small AI team that runs a YouTube Shorts channel.
