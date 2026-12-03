@@ -27,6 +27,8 @@ import {RiemannShort, type RiemannShortProps} from './riemann/RiemannShort';
 import {MinimalShort, type MinimalShortProps} from './riemann/MinimalShort';
 import {PovShort, type PovShortProps} from './pov/PovShort';
 import {PvnpShort, type PvnpShortProps} from './pvnp/PvnpShort';
+import {PlaneShort, type PlaneShortProps} from './shorts/PlaneShort';
+import {PovSpecShort, type PovSpecShortProps} from './shorts/PovSpecShort';
 
 const calculateLifeMetadata: CalculateMetadataFunction<LifeProps> = ({props}) => {
 	const fps = props.fps || 60;
@@ -193,6 +195,26 @@ export const RemotionRoot: React.FC = () => {
 				height={1920}
 				defaultProps={{lines: [{id: 'n01', beat: 'plane', text: 'Preview', start: 0.4, dur: 3}], total: 6} as PvnpShortProps}
 				calculateMetadata={({props}) => ({durationInFrames: Math.round(props.total * 60)})}
+			/>
+			<Composition
+				id="PlaneShort"
+				component={PlaneShort}
+				durationInFrames={3600}
+				fps={60}
+				width={1080}
+				height={1920}
+				defaultProps={{spec: {kind: 'explainer', title: 'Preview', slug: 'preview', axes: {x: 'n', y: 'steps'}, view: {xMin: '0', xMax: '10', yMin: '0', yMax: '100', yScale: 'linear'}, elements: [{id: 'c', type: 'curve', expr: 'x^2', color: 'blue'}]}, lines: [{id: 'l01', text: 'Preview', speed: 1, formula: 'n²', show: ['c'], start: 0.4, dur: 3}], total: 6} as PlaneShortProps}
+				calculateMetadata={({props}) => ({durationInFrames: Math.round(props.total * 60)})}
+			/>
+			<Composition
+				id="PovSpecShort"
+				component={PovSpecShort}
+				durationInFrames={1800}
+				fps={30}
+				width={1080}
+				height={1920}
+				defaultProps={{title: 'Preview', lines: [{id: 'l01', text: 'Preview', gold: [], speed: 1, shot: {type: 'card', big: 'Preview'}, start: 0.3, dur: 3}], total: 5} as PovSpecShortProps}
+				calculateMetadata={({props}) => ({durationInFrames: Math.round(props.total * 30)})}
 			/>
 			<Composition
 				id="PovShort"
