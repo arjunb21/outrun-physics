@@ -16,3 +16,6 @@ bundle
 .venv.nosync
 public/plates
 public/pov
+
+# per-Short Blender clips made by scripts/render-pov-short.ts
+public/povspec/

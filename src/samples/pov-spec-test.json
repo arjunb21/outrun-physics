@@ -1,0 +1,90 @@
+{
+	"kind": "pov",
+	"title": "POV: your roommate runs a hedge fund from his bedroom",
+	"slug": "pov-test-bedroom-hedge-fund",
+	"lines": [
+		{
+			"id": "l01",
+			"text": "POV: your roommate runs a hedge fund from his bedroom.",
+			"gold": ["hedge", "fund"],
+			"speed": 1.05,
+			"mood": "sneaky",
+			"shot": {"type": "scene", "set": "bedroom", "time": "night", "characters": [{"who": "friend", "outfit": "hoodie", "pose": "type", "face": "focused", "at": "desk", "extras": ["headset"]}], "props": ["wall-clock", "mug"], "camera": "push-in"}
+		},
+		{
+			"id": "l02",
+			"text": "At 3 AM he texts you a chart. Just a chart.",
+			"say": "At three A.M. he texts you a chart. Just a chart.",
+			"gold": ["3", "AM", "chart."],
+			"speed": 1.06,
+			"sfx": "tick",
+			"shot": {"type": "phone", "app": "messages", "title": "Max", "messages": [{"from": "them", "text": "look at this"}, {"from": "them", "text": "it only goes up"}, {"from": "you", "text": "its 3am"}]}
+		},
+		{
+			"id": "l03",
+			"text": "By lunch, the whole trading floor is cheering him on.",
+			"gold": ["trading", "floor"],
+			"speed": 1.06,
+			"tag": "HEDGE FUND",
+			"sfx": "whoosh",
+			"shot": {"type": "scene", "set": "trading-floor", "time": "day", "characters": [{"who": "friend", "outfit": "shirt-tie", "pose": "celebrate", "face": "grin", "at": "desk", "extras": ["headset"]}], "props": ["trophy", "calculator"], "propText": "+12%", "camera": "push-in"}
+		},
+		{
+			"id": "l04",
+			"text": "He shows the partners exactly one slide.",
+			"gold": ["one", "slide."],
+			"speed": 1.06,
+			"shot": {"type": "scene", "set": "boardroom", "time": "day", "characters": [{"who": "friend", "outfit": "suit", "pose": "present", "face": "smug", "at": "center"}, {"who": "you", "outfit": "shirt-tie", "pose": "sit", "face": "shocked", "at": "left"}, {"who": "extra1", "outfit": "blazer", "pose": "think", "face": "neutral", "at": "right", "extras": ["glasses"]}], "props": ["chart-screen", "papers"], "propText": "ONLY UP", "camera": "wide"}
+		},
+		{
+			"id": "l05",
+			"text": "Then he teaches your whole class why it can never go down.",
+			"gold": ["never"],
+			"speed": 1.06,
+			"tag": "GUEST LECTURE",
+			"shot": {"type": "scene", "set": "lecture-hall", "time": "day", "characters": [{"who": "friend", "outfit": "blazer", "pose": "point", "face": "smug", "at": "center", "extras": ["glasses"]}, {"who": "you", "outfit": "hoodie", "pose": "sleep", "face": "tired", "at": "desk"}], "props": ["chalkboard-text", "books"], "propText": "BUY HIGH", "camera": "orbit-left"}
+		},
+		{
+			"id": "l06",
+			"text": "Then the market opens.",
+			"gold": ["opens."],
+			"speed": 1.0,
+			"mood": "tense",
+			"sfx": "whoosh",
+			"shot": {"type": "phone", "app": "chart", "title": "MAX FUND I", "messages": [{"from": "them", "text": "-38% today"}, {"from": "them", "text": "Trading halted"}]}
+		},
+		{
+			"id": "l07",
+			"text": "You find him outside, staring at his phone.",
+			"gold": ["phone."],
+			"speed": 1.04,
+			"mood": "night",
+			"shot": {"type": "scene", "set": "street", "time": "night", "characters": [{"who": "you", "outfit": "hoodie", "pose": "stand", "face": "sad", "at": "left"}, {"who": "friend", "outfit": "suit", "pose": "phone", "face": "shocked", "at": "center"}], "props": ["briefcase"], "camera": "over-shoulder"}
+		},
+		{
+			"id": "l08",
+			"text": "Next morning, he's making coffee like nothing happened.",
+			"gold": ["nothing"],
+			"speed": 1.04,
+			"mood": "calm",
+			"shot": {"type": "scene", "set": "kitchen", "time": "morning", "characters": [{"who": "friend", "outfit": "pyjamas", "pose": "think", "face": "smug", "at": "center"}], "props": ["mug", "coffee-bag"], "camera": "close-up"}
+		},
+		{
+			"id": "l09",
+			"text": "The lesson? He says there isn't one.",
+			"gold": ["lesson?"],
+			"speed": 1.04,
+			"sfx": "tick",
+			"shot": {"type": "card", "big": "THE LESSON?", "small": "there isn't one"}
+		},
+		{
+			"id": "l10",
+			"text": "He's already pitching fund number two to the barista.",
+			"gold": ["two"],
+			"speed": 1.06,
+			"sfx": "whoosh",
+			"mood": "curious",
+			"shot": {"type": "scene", "set": "cafe", "time": "day", "characters": [{"who": "friend", "outfit": "blazer", "pose": "present", "face": "grin", "at": "center"}, {"who": "extra2", "outfit": "tshirt", "pose": "shrug", "face": "neutral", "at": "back"}], "props": ["chalkboard-text", "money-stack"], "propText": "FUND II", "camera": "pan-right"}
+		}
+	]
+}
