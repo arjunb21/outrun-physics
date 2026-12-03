@@ -109,15 +109,28 @@ const think = async (t: Team, kind: Kind): Promise<{spec: ShortSpec; idea: Idea}
 const runRenderer = (t: Team, kind: Kind, specFile: string, outDir: string) =>
 	new Promise<string>((resolve, reject) => {
 		const script = kind === 'pov' ? 'scripts/render-pov-short.ts' : 'scripts/render-plane-short.ts';
-		const p = spawn('npx', ['tsx', script, specFile, outDir], {cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit']});
+		// the renderers print progress on stderr and the mp4 path as the last stdout line
+		const p = spawn('npx', ['tsx', script, specFile, outDir], {cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe']});
 		let last = '';
-		p.stdout.on('data', (b: Buffer) => {
-			for (const line of b.toString().split('\n').filter(Boolean)) {
-				last = line.trim();
-				log.info(`  producer: ${last.slice(0, 160)}`);
-				if (/blender/i.test(line) && kind === 'pov' && t.s.stage === 'voice') t.stage('blender');
-				else if (/render|chunk/i.test(line) && (t.s.stage === 'voice' || t.s.stage === 'blender')) t.stage('render');
+		let shown = 0;
+		const progress = (line: string) => {
+			log.info(`  producer: ${line.slice(0, 160)}`);
+			if (/blender/i.test(line) && kind === 'pov' && t.s.stage === 'voice') t.stage('blender');
+			else if (/render|chunk|bundl/i.test(line) && !/blender/i.test(line) && (t.s.stage === 'voice' || t.s.stage === 'blender')) t.stage('render');
+			// a short live note for the Agent Board's speech bubble, at most every 5 s
+			if (Date.now() - shown > 5000) {
+				shown = Date.now();
+				t.agent('producer', 'working', line.slice(0, 120));
 			}
+		};
+		p.stdout.on('data', (b: Buffer) => {
+			for (const line of b.toString().split('\n').map((l) => l.trim()).filter(Boolean)) {
+				last = line;
+				progress(line);
+			}
+		});
+		p.stderr.on('data', (b: Buffer) => {
+			for (const line of b.toString().split('\n').map((l) => l.trim()).filter(Boolean)) progress(line);
 		});
 		p.on('close', (code) => (code === 0 && last.endsWith('.mp4') && fs.existsSync(last) ? resolve(last) : reject(new Error(`renderer exited with ${code}: ${last.slice(0, 200)}`))));
 	});
