@@ -23,7 +23,7 @@ import {addToHistory} from '../idea/history';
 import {macNotify, ntfy} from '../pack/notify';
 import {ffmpeg, ffprobeJson} from '../util/ffmpeg';
 import {log, startLogFile} from '../util/log';
-import {OUTPUT_DIR, ROOT} from '../util/paths';
+import {OUTPUT_DIR, ROOT, WORK_DIR} from '../util/paths';
 
 const PASS = 9;
 const MAX_ROUNDS = 3;
@@ -148,7 +148,30 @@ ${p.instagram}
 - Nothing has been uploaded. You publish it.
 `;
 
+/**
+ * The owner's rule: keep the work files of the video being made and delete
+ * every other video's leftovers (render folders, Blender clips, old frame
+ * checks). Finished videos in output/ and the team's scripts are kept.
+ */
+const cleanLeftovers = (t: Team, slug: string) => {
+	const gone: string[] = [];
+	const rm = (p: string) => {
+		fs.rmSync(p, {recursive: true, force: true});
+		gone.push(path.relative(ROOT, p));
+	};
+	for (const f of fs.existsSync(WORK_DIR) ? fs.readdirSync(WORK_DIR) : [])
+		if (/^(povspec|plane)-/.test(f) && f !== `povspec-${slug}` && f !== `plane-${slug}`) rm(path.join(WORK_DIR, f));
+	const clips = path.join(ROOT, 'public', 'povspec');
+	for (const f of fs.existsSync(clips) ? fs.readdirSync(clips) : []) if (f !== slug) rm(path.join(clips, f));
+	for (const day of fs.readdirSync(TEAM_DIR)) {
+		const frames = path.join(TEAM_DIR, day, 'frames');
+		if (day !== t.s.date && fs.existsSync(frames)) rm(frames);
+	}
+	if (gone.length) log.info(`Deleted old leftovers: ${gone.join(', ')}`);
+};
+
 const produce = async (t: Team, kind: Kind, spec: ShortSpec, idea: Idea) => {
+	cleanLeftovers(t, spec.slug);
 	const folder = path.join(OUTPUT_DIR, `${t.s.date}-short-${spec.slug}`);
 	fs.mkdirSync(folder, {recursive: true});
 	const specFile = path.join(t.dir, 'spec.json');
