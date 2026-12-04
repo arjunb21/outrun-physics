@@ -1,7 +1,9 @@
 // Outrun Physics agent team launcher (installed by scripts/schedule-install.sh as
 // com.outrun_physics.team). launchd starts it at the daily time and then every
 // hour while the Mac is awake (once on waking if it slept through). Each time:
-//  - today's Short already made (waiting for your OK, or done) -> nothing to do
+//  - today's Short already made: done -> nothing; waiting for your OK -> if you
+//    pressed "Looks good" in Agent Board, mark the day done
+//  - lid closed (Mac in a bag) -> wait; it starts after the lid opens
 //  - otherwise run `npm run team` (it resumes where it stopped), at most
 //    MAX_TRIES times a day (a usage limit or a sleep can stop a run)
 // The team never uploads anything. HYPO_DRY_RUN=1 only logs what it would do.
@@ -38,7 +40,40 @@ const state = (() => {
 		return null;
 	}
 })();
-if (state && ['your-ok', 'done'].includes(state.stage)) process.exit(0);
+if (state?.stage === 'done') process.exit(0);
+if (state?.stage === 'your-ok') {
+	// "Looks good" in Agent Board writes requests.json; the team's --revise then
+	// marks the day done and adds the topic to the history (no Claude calls)
+	let approved = false;
+	try {
+		approved = Boolean(JSON.parse(fs.readFileSync(path.join(PROJECT, '.work.nosync', 'team', today, 'requests.json'), 'utf8')).approved);
+	} catch {}
+	if (approved && !DRY) {
+		log('your OK is in: marking today done');
+		try {
+			execFileSync('/usr/bin/env', ['npm', 'run', 'team', '--', '--revise'], {cwd: PROJECT, env: {...process.env, PATH}, stdio: ['ignore', fs.openSync(logFile, 'a'), fs.openSync(logFile, 'a')], timeout: 120_000});
+		} catch (e) {
+			log(`marking today done failed: ${e.message.split('\n')[0]}`);
+		}
+	}
+	process.exit(0);
+}
+
+// Only when the lid is open (or the Mac runs closed on an external display).
+// A closed Mac in a bag still wakes for a few seconds now and then; starting
+// then would freeze the team, or worse, run Blender in a bag with no airflow.
+const lidClosedNoScreen = (() => {
+	try {
+		const out = execFileSync('/usr/sbin/ioreg', ['-r', '-k', 'AppleClamshellState', '-d', '4'], {encoding: 'utf8', timeout: 10_000});
+		return /"AppleClamshellState" = Yes/.test(out) && /"AppleClamshellCausesSleep" = Yes/.test(out);
+	} catch {
+		return false;
+	}
+})();
+if (lidClosedNoScreen) {
+	log('lid closed: not starting (waiting for the lid to open)');
+	process.exit(0);
+}
 
 let tries = {date: today, n: 0};
 try {
