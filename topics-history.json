@@ -93,5 +93,20 @@
       "student life"
     ],
     "folder": "output/2026-12-03-short-pov-ai-solved-your-phd-thesis"
+  },
+  {
+    "date": "2026-12-04",
+    "title": "The 57-Year Race to Multiply Faster, Explained on One Plane",
+    "slug": "race-to-multiply-faster-one-plane",
+    "keywords": [
+      "matrix multiplication",
+      "algorithms",
+      "Strassen",
+      "AI maths",
+      "exponents",
+      "computer science",
+      "OpenAI"
+    ],
+    "folder": "output/2026-12-04-short-race-to-multiply-faster-one-plane"
   }
 ]
