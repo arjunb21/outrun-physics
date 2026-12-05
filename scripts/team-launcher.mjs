@@ -74,6 +74,22 @@ if (lidClosedNoScreen) {
 	log('lid closed: not starting (waiting for the lid to open)');
 	process.exit(0);
 }
+// A sleeping Mac (lid open or not) wakes for a few seconds of maintenance
+// ("dark wake") with graphics off; starting then froze the 2026-12-05 run.
+// Only start in a full wake, when macOS reports Graphics among its capabilities.
+const darkWake = (() => {
+	try {
+		const out = execFileSync('/usr/bin/pmset', ['-g', 'systemstate'], {encoding: 'utf8', timeout: 10_000});
+		const caps = /Current System Capabilities are:(.*)/.exec(out)?.[1] ?? '';
+		return caps.trim() !== '' && !/Graphics/.test(caps);
+	} catch {
+		return false;
+	}
+})();
+if (darkWake) {
+	log('Mac only briefly awake (maintenance wake): not starting');
+	process.exit(0);
+}
 
 let tries = {date: today, n: 0};
 try {
