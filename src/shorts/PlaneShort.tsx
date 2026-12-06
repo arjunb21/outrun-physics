@@ -424,6 +424,39 @@ const DecadeText: React.FC<{p: number; size: number}> = ({p, size}) =>
 
 // ---------- labels ----------
 type Box = {x: number; y: number; w: number; h: number};
+
+/** Where the x axis's tick numbers and name go (shared by the drawing and the label layout). */
+const xAxisText = (m: Mapping, xName: string) => {
+	const xTickY = m.axisY + 38 <= PB - 8 ? m.axisY + 38 : m.axisY - 16;
+	const xNameY = xTickY < m.axisY ? m.axisY - 58 : m.axisY > PLANE.y + 60 ? m.axisY - 18 : m.axisY + 40;
+	const nameW = estW(xName, 36);
+	const nameBox: Box = {x: PR - 24 - nameW, y: xNameY - 30, w: nameW, h: 40};
+	const stepX = niceStep(m.x1 - m.x0, 6);
+	const ticks: {v: number; box: Box}[] = [];
+	for (let v = Math.ceil(m.x0 / stepX) * stepX; v <= m.x1; v += stepX) {
+		const vv = +v.toFixed(9);
+		if (Math.abs(vv) <= stepX * 1e-6) continue;
+		const x = m.X(vv);
+		if (Math.abs(x - m.axisX) <= 30 || x <= PLANE.x + 24 || x >= PR - 24) continue;
+		const w = estW(tickStr(vv, stepX), 30);
+		const box: Box = {x: x - w / 2, y: xTickY - 26, w, h: 32};
+		// a number that would run into the axis name or off the plane is left out
+		if (box.x + box.w > PR - 6 || overlap(box, nameBox, 6)) continue;
+		ticks.push({v: vv, box});
+	}
+	return {xTickY, xNameY, nameBox, stepX, ticks};
+};
+/** The plain text of a tick number (for measuring; TickText draws it). */
+const tickStr = (v: number, step: number) => {
+	const a = Math.abs(v);
+	const sign = v < 0 ? '-' : '';
+	if (a >= 1e12) return `${sign}1.0x10^${Math.floor(Math.log10(a))}`;
+	if (a >= 1e9) return `${sign}${+(a / 1e9).toFixed(1)}B`;
+	if (a >= 1e6) return `${sign}${+(a / 1e6).toFixed(1)}M`;
+	if (a >= 1e4) return `${sign}${+(a / 1e3).toFixed(1)}k`;
+	const d = step < 1 ? Math.min(6, Math.ceil(-Math.log10(step) - 1e-9)) : 0;
+	return sign + a.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+};
 type LabelRow = {text: string; size: number; op: number};
 type LabelDef = {key: string; rows: LabelRow[]; anchor: Pt; cands: Pt[]};
 type Placed = {dx: number; dy: number; hidden?: boolean};
@@ -454,8 +487,8 @@ const placeLabels = (defs: LabelDef[], curvePts: Pt[], obstacles: Box[]): Map<st
 				if (o) s += 300 + o / 20;
 			}
 			for (const o of obstacles) {
-				const v = overlap(b, o, 4);
-				if (v) s += 60 + v / 60;
+				const v = overlap(b, o, 6);
+				if (v) s += 300 + v / 20;
 			}
 			let hits = 0;
 			for (const p of curvePts) if (p.x > b.x - 4 && p.x < b.x + b.w + 4 && p.y > b.y - 4 && p.y < b.y + b.h + 4) hits++;
@@ -537,7 +570,7 @@ export const PlaneShort: React.FC<PlaneShortProps> = ({spec, lines, total}) => {
 	}, [spec, lines, els]);
 
 	// label layout per line, at the line's final view
-	const layouts = useMemo(() => lines.map((_, i) => layoutFor(plan.views[i], plan.shown[i], els)), [lines, plan, els]);
+	const layouts = useMemo(() => lines.map((_, i) => layoutFor(plan.views[i], plan.shown[i], els, spec.axes.x)), [lines, plan, els, spec.axes.x]);
 
 	const idx = lines.reduce((acc, l, i) => (t >= l.start - 0.1 ? i : acc), 0);
 	const line = lines[idx];
@@ -597,8 +630,7 @@ export const PlaneShort: React.FC<PlaneShortProps> = ({spec, lines, total}) => {
 				}
 	}
 	// x tick numbers go under the axis; if the axis sits on the plane's bottom edge they go above it, and the name higher
-	const xTickY = m.axisY + 38 <= PB - 8 ? m.axisY + 38 : m.axisY - 16;
-	const xNameY = xTickY < m.axisY ? m.axisY - 58 : m.axisY > PLANE.y + 60 ? m.axisY - 18 : m.axisY + 40;
+	const {xTickY, xNameY, ticks: xTickList} = xAxisText(m, spec.axes.x);
 	const yLabelOk = (y: number) => y > PLANE.y + 80 && y < PB - 20 && Math.abs(y - m.axisY) > 30;
 	const tickLeft = m.axisX - 14 > 70;
 
@@ -864,9 +896,8 @@ export const PlaneShort: React.FC<PlaneShortProps> = ({spec, lines, total}) => {
 					{/* axes */}
 					<line x1={PLANE.x} x2={PR} y1={m.axisY} y2={m.axisY} stroke={INKC} strokeWidth={2.5} opacity={0.85} />
 					<line x1={m.axisX} x2={m.axisX} y1={PLANE.y} y2={PB} stroke={INKC} strokeWidth={2.5} opacity={0.85} />
-					{gx
-						.filter((v) => Math.abs(m.X(v) - m.axisX) > 30 && m.X(v) > PLANE.x + 24 && m.X(v) < PR - 24)
-						.map((v) => (
+					{xTickList
+						.map(({v}) => (
 							<text key={`lx${v}`} x={m.X(v)} y={xTickY} fill={INKC} opacity={0.7} fontFamily={SERIF} fontSize={30} textAnchor="middle">
 								<TickText v={v} step={stepX} size={30} />
 							</text>
@@ -988,8 +1019,20 @@ const candsFor = (c: Compiled, rows: LabelRow[], anchor: Pt, exitTop: boolean): 
 	return [{x: 0, y: 0}];
 };
 
+/** Fallback spots: further out around the anchor, in eight directions. */
+const ringCands = (rows: LabelRow[]): Pt[] => {
+	const b = rowsBox(rows, 0, 0);
+	const out: Pt[] = [];
+	for (const r of [70, 130, 200])
+		for (let k = 0; k < 8; k++) {
+			const a = (k * Math.PI) / 4;
+			out.push({x: Math.cos(a) * r - b.w / 2 + (Math.cos(a) * b.w) / 2, y: -Math.sin(a) * r + rows[0].size * 0.3});
+		}
+	return out;
+};
+
 /** Label offsets for one line, computed at the line's final view. */
-const layoutFor = (v: RV, shown: Set<string>, els: Map<string, Compiled>): Map<string, Placed> => {
+const layoutFor = (v: RV, shown: Set<string>, els: Map<string, Compiled>, xName: string): Map<string, Placed> => {
 	const m = makeMapping(v, v, 1);
 	const curvePts: Pt[] = [];
 	const obstacles: Box[] = [];
@@ -1024,8 +1067,10 @@ const layoutFor = (v: RV, shown: Set<string>, els: Map<string, Compiled>): Map<s
 			}
 		}
 	}
-	// the axes' own text, and the column of y tick numbers
-	obstacles.push({x: PR - 24 - 60, y: m.axisY - 50, w: 60, h: 40});
+	// the axes' own text: the x axis name, the x tick numbers, the column of y tick numbers
+	const ax = xAxisText(m, xName);
+	obstacles.push(ax.nameBox);
+	for (const tk of ax.ticks) obstacles.push(tk.box);
 	obstacles.push(m.axisX - 14 > 70 ? {x: m.axisX - 100, y: PLANE.y, w: 96, h: PLANE.h} : {x: m.axisX + 4, y: PLANE.y, w: 96, h: PLANE.h});
 	obstacles.push({x: m.axisX + 18, y: PLANE.y + 14, w: 260, h: 40});
 	const defs: LabelDef[] = [];
@@ -1037,7 +1082,7 @@ const layoutFor = (v: RV, shown: Set<string>, els: Map<string, Compiled>): Map<s
 		const exit = exits.get(id);
 		const anchor = anchorNow(c, m, exit, shown, els);
 		if (!anchor) continue;
-		defs.push({key: id, rows, anchor, cands: candsFor(c, rows, anchor, !!exit?.exitTop)});
+		defs.push({key: id, rows, anchor, cands: [...candsFor(c, rows, anchor, !!exit?.exitTop), ...ringCands(rows)]});
 	}
 	// a curve squashed flat on the axis gets no name (it would only crowd the axis)
 	const flat = (d: LabelDef) => els.get(d.key)!.el.type === 'curve' && m.floor && Math.abs(d.anchor.y - m.axisY) < 4;

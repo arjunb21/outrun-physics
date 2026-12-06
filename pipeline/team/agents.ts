@@ -95,6 +95,24 @@ ${checklist()}
 Apply the change faithfully (and only what it needs), keep the spec valid, list what you changed, and write "rule": the owner's request as one general rule for future Shorts (so it never needs saying again).`,
 	});
 
+/** Fix what the producer's frame check saw in the rendered Short (before the owner sees it). */
+export const fixFrames = (kind: Kind, spec: ShortSpec, problems: string[]) =>
+	askJson({
+		name: 'team-fix',
+		system: EDITOR(kind),
+		schema: z.object({spec: specSchemaFor(kind), changes: z.array(z.string().max(200)).max(12)}),
+		prompt: `The Short was rendered and a check of its frames found these visual problems:
+${problems.map((x) => `- ${x}`).join('\n')}
+
+The spec it was rendered from:
+${JSON.stringify(spec, null, 2)}
+
+The team checklist:
+${checklist()}
+
+Change the spec so the problems go away when it is rendered again, without changing the story, the narration or the facts unless a problem needs it. Typical fixes: move or shorten a label, drop a label that only repeats the caption, change a view's range so the lines fill the plane instead of leaving it mostly empty, split crowded elements across lines. Keep the spec valid and list what you changed.`,
+	});
+
 // ---------- judge ----------
 const s10 = z.number().min(1).max(10);
 export const judgeSchema = z.object({

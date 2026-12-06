@@ -16,7 +16,7 @@ import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {TEAM_DIR, Team} from './state';
-import {checkFrames, edit, judge, pack, research, revise, specProblems, write, type Idea, type Judgement, type Kind, type Pack, type Research} from './agents';
+import {checkFrames, edit, fixFrames, judge, pack, research, revise, specProblems, write, type Idea, type Judgement, type Kind, type Pack, type Research} from './agents';
 import {CHECKLIST_FILE} from './prompts';
 import type {ShortSpec} from '../../src/shorts/spec';
 import {addToHistory} from '../idea/history';
@@ -183,7 +183,10 @@ const cleanLeftovers = (t: Team, slug: string) => {
 	if (gone.length) log.info(`Deleted old leftovers: ${gone.join(', ')}`);
 };
 
-const produce = async (t: Team, kind: Kind, spec: ShortSpec, idea: Idea) => {
+/** How many times the team fixes and re-renders a Short its own frame check failed, before showing it to the owner. */
+const FRAME_FIXES = 1;
+
+const produce = async (t: Team, kind: Kind, spec: ShortSpec, idea: Idea, fixRound = 0): Promise<void> => {
 	cleanLeftovers(t, spec.slug);
 	const folder = path.join(OUTPUT_DIR, `${t.s.date}-short-${spec.slug}`);
 	fs.mkdirSync(folder, {recursive: true});
@@ -206,6 +209,17 @@ const produce = async (t: Team, kind: Kind, spec: ShortSpec, idea: Idea) => {
 	t.write('check.json', chk);
 	const major = chk.problems.filter((p) => p.severity === 'major');
 	if (major.length) t.event('producer', 'note', `Frame check: ${major.map((p) => p.problem).join('; ').slice(0, 200)}`);
+	// a failed frame check goes back to the editor once, then the Short is rendered again
+	if (major.length && fixRound < FRAME_FIXES) {
+		t.stage('edit');
+		const problems = chk.problems.map((p) => `${p.frame} (${p.severity}): ${p.problem}`);
+		const fixed = await t.step('editor', 'Fixing what the frame check saw', () => fixFrames(kind, spec, problems));
+		const left = specProblems(fixed.spec);
+		if (left.length) log.warn(`The frame fix left spec problems (${left.join('; ').slice(0, 300)}); rendering it anyway`);
+		t.write('approved.json', {spec: fixed.spec, idea});
+		t.event('editor', 'ladder', `Fixed: ${fixed.changes.join('; ').slice(0, 200)}`);
+		return produce(t, kind, fixed.spec, idea, fixRound + 1);
+	}
 	const p = await t.step('producer', 'Writing the upload info', () => pack(spec, idea));
 	const info = path.join(folder, 'shorts-info.md');
 	fs.writeFileSync(info, infoMarkdown(spec, p, dur));

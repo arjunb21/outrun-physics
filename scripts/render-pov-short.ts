@@ -9,7 +9,7 @@
  *  3. renders every scene shot with blender/pov_catalog.py, split across two
  *     Blender processes running side by side, and encodes each to
  *     public/povspec/<slug>/<id>-<hash>.mp4;
- *  4. soundtrack: voice + the LIFE synthwave following each line's `mood`
+ *  4. soundtrack: voice + a calm played band (pipeline/audio/band.ts) following each line's `mood`
  *     (default curious) + `sfx` whoosh/tick cues + taps for phone messages,
  *     normalised and mastered;
  *  5. renders src/shorts/PovSpecShort.tsx in chunks, muxes, writes
@@ -28,7 +28,7 @@ import {povSpecSchema, type PovSpec} from '../src/shorts/spec';
 import type {PovSpecShortProps, PovTimedLine} from '../src/shorts/PovSpecShort';
 import type {Mood} from '../src/life/schema';
 import {kokoroPython} from '../pipeline/life/voice';
-import {lifeScore} from '../pipeline/life/music';
+import {bandScore} from '../pipeline/audio/band';
 import {findBlender} from '../pipeline/life/blender';
 import {SR, addInto, stereo} from '../pipeline/audio/dsp';
 import {decodeAudio, writeWav} from '../pipeline/audio/wav';
@@ -200,7 +200,7 @@ const main = async () => {
 		mood = (l.mood as Mood | undefined) ?? (i === 0 ? 'curious' : mood);
 		return {mood, start: i === 0 ? 0 : l.start - 0.2, end: (lines[i + 1]?.start ?? total) - 0.2};
 	});
-	addInto(master, lifeScore({total: n, key: 55, seed: parseInt(hash(spec.slug, 6), 16) % 10000, stretches, chimes: [], voice, level: cfg.life.musicLevel * 1.15}), 0, 1);
+	addInto(master, bandScore({total: n, key: 55, seed: parseInt(hash(spec.slug, 6), 16) % 10000, stretches, voice, level: cfg.life.musicLevel * 1.15}), 0, 1);
 	lines.forEach((l, i) => {
 		if (l.sfx === 'whoosh') {
 			const {buf, hit} = cue('whoosh', 11 + i * 7, {seconds: 0.7});

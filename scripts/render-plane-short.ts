@@ -4,7 +4,7 @@
  * Renders any PlaneSpec (src/shorts/spec.ts) as an "Explained on One Plane"
  * Short, in the design of the Riemann and P vs NP Shorts, with no per-video code:
  * check the spec -> narration (Kokoro, cached by text) -> timeline from the
- * voice -> calm synthwave following each line's mood -> render
+ * voice -> a calm played band (keys, guitar, bass, brushes) following each line's mood -> render
  * (src/shorts/PlaneShort.tsx, 60 fps, 10 s chunks) -> mux -> <outDir>/<slug>.mp4.
  * The absolute mp4 path is the LAST line on stdout.
  *
@@ -24,7 +24,7 @@ import {planeSpecSchema, type PlaneSpec} from '../src/shorts/spec';
 import type {PlaneShortProps, PlaneTimedLine} from '../src/shorts/PlaneShort';
 import type {Mood} from '../src/life/schema';
 import {kokoroPython} from '../pipeline/life/voice';
-import {lifeScore} from '../pipeline/life/music';
+import {bandScore} from '../pipeline/audio/band';
 import {SR, addInto, stereo} from '../pipeline/audio/dsp';
 import {decodeAudio, writeWav} from '../pipeline/audio/wav';
 import {normalize} from '../pipeline/audio/loudness';
@@ -177,7 +177,7 @@ const main = async () => {
 		return;
 	}
 
-	// soundtrack: voice + calm synthwave following each line's mood, ducked under the voice
+	// soundtrack: voice + a calm played band (keys, guitar, bass, brushes) following each line's mood, ducked under the voice
 	const n = Math.ceil(total * SR);
 	const voice = stereo(n);
 	for (const l of lines) addInto(voice, decodeAudio(path.join(voiceDir, `${vid(l)}.wav`)), Math.round(l.start * SR), 1);
@@ -185,7 +185,7 @@ const main = async () => {
 	addInto(master, voice, 0, 1);
 	const stretches = lines.map((l, i) => ({mood: (l.mood ?? 'calm') as Mood, start: i === 0 ? 0 : l.start - 0.2, end: (lines[i + 1]?.start ?? total) - 0.2}));
 	const seed = parseInt(hash(spec.slug).slice(0, 6), 16) % 100000;
-	addInto(master, lifeScore({total: n, key: 57, seed, stretches, chimes: [], voice, level: cfg.life.musicLevel}), 0, 1);
+	addInto(master, bandScore({total: n, key: 57, seed, stretches, voice, level: cfg.life.musicLevel}), 0, 1);
 	const fo = Math.round(1.0 * SR);
 	for (let i = n - fo; i < n; i++) {
 		const g = Math.sin((Math.PI / 2) * ((n - i) / fo));
