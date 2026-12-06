@@ -86,6 +86,9 @@ if [ "$(node -e "const c=require('$PROJECT/config/outrun_physics.config.json');c
     <key>Minute</key><integer>$MINUTE</integer>
   </dict>
   <key>StartInterval</key><integer>3600</integer>
+  <!-- also when the Mac starts up (and at install): a 10:00 missed while the Mac
+       was switched off is not caught up, only one missed while asleep -->
+  <key>RunAtLoad</key><true/>
   <key>StandardOutPath</key><string>$LOGS/team.launchd.out.log</string>
   <key>StandardErrorPath</key><string>$LOGS/team.launchd.err.log</string>
   <key>ProcessType</key><string>Background</string>
