@@ -122,5 +122,19 @@
       "POV"
     ],
     "folder": "output/2026-12-05-short-pov-one-hard-coded-cell-worth-40-million"
+  },
+  {
+    "date": "2026-12-06",
+    "title": "The Bet Size That Makes You Rich, Then Broke: Kelly's Formula, Explained on One Plane",
+    "slug": "kelly-criterion-explained-on-one-plane",
+    "keywords": [
+      "Kelly criterion",
+      "gambling",
+      "quant finance",
+      "compound growth",
+      "probability",
+      "bankroll"
+    ],
+    "folder": "output/2026-12-06-short-kelly-criterion-explained-on-one-plane"
   }
 ]
