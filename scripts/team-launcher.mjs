@@ -16,6 +16,7 @@ const PROJECT = '__PROJECT__';
 const HOUR = Number('__HOUR__');
 const MINUTE = Number('__MINUTE__');
 const MAX_TRIES = 4;
+const RETRY_MIN = 55;
 const DRY = Boolean(process.env.HYPO_DRY_RUN);
 const SUPPORT = path.join(os.homedir(), 'Library', 'Application Support', 'Outrun_Physics');
 const LOCK = path.join(SUPPORT, 'team.lock');
@@ -97,6 +98,9 @@ try {
 	if (t.date === today) tries = t;
 } catch {}
 if (tries.n >= MAX_TRIES) process.exit(0);
+// the launcher looks every 10 minutes, but a failed try is retried only after RETRY_MIN
+// (most failures are the Claude plan's usage limit, which needs time to reset)
+if (tries.at && Date.now() - Date.parse(tries.at) < RETRY_MIN * 60_000) process.exit(0);
 
 // one run at a time
 try {
@@ -122,7 +126,7 @@ if (DRY) {
 	process.exit(0);
 }
 fs.mkdirSync(SUPPORT, {recursive: true});
-fs.writeFileSync(TRIES, JSON.stringify({date: today, n: tries.n + 1}));
+fs.writeFileSync(TRIES, JSON.stringify({date: today, n: tries.n + 1, at: new Date().toISOString()}));
 log(`starting the team (try ${tries.n + 1} of ${MAX_TRIES})`);
 // bring the overnight cloud work (approved script) first, if there is any
 try {

@@ -1,14 +1,26 @@
 name: Team overnight
 
 # The agent team's thinking (research, writing, story editing, judging) runs here
-# overnight, so it happens even while the Mac sleeps. The approved script is
-# locked (scripts/vault.mjs) and kept as a run artifact; at 10:00 the Mac's team
+# ahead of time, so it happens even while the Mac sleeps. The approved script is
+# locked (scripts/vault.mjs) and kept as a run artifact; from 10:00 the Mac's team
 # agent fetches it (scripts/fetch-team.mjs) and only does the rendering.
 # Nothing is ever uploaded anywhere.
+#
+# GitHub starts scheduled runs late or not at all (in Dec 2026 about 8 hours late,
+# and some nights never), so there are many chances from midday through the night.
+# Each run prepares the NEXT 10:00 (Amsterdam): after 10:00 that is tomorrow.
+# The first run that succeeds makes the artifact; every later run sees it and skips.
 on:
   schedule:
-    - cron: '23 2 * * *'
-    - cron: '53 2 * * *'
+    - cron: '17 11 * * *'
+    - cron: '47 14 * * *'
+    - cron: '23 17 * * *'
+    - cron: '41 19 * * *'
+    - cron: '13 22 * * *'
+    - cron: '37 0 * * *'
+    - cron: '7 3 * * *'
+    - cron: '29 5 * * *'
+    - cron: '53 6 * * *'
   workflow_dispatch: {}
 
 permissions:
@@ -29,15 +41,21 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+      - name: Which morning
+        # the next 10:00 in Amsterdam (TZ is set above): today before 10:00, else tomorrow
+        run: |
+          if [ "$(date +%H)" -ge 10 ]; then day=$(date -d tomorrow +%Y-%m-%d); else day=$(date +%Y-%m-%d); fi
+          echo "DAY=$day" >> "$GITHUB_ENV"
+          echo "Preparing the Short for $day"
       - name: Off switch
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           on=$(node -p "(require('./config/outrun_physics.config.json').cloud || {}).team !== false")
-          # the 02:53 run is a second chance: skip it if tonight's work already succeeded
-          made=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=team-$(date +%Y-%m-%d)" -q '.total_count' || echo 0)
-          [ "$made" != "0" ] && [ "${{ github.event_name }}" = "schedule" ] && on=false && echo "Already made tonight."
+          # every later chance skips once that morning's work has succeeded
+          made=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=team-$DAY" -q '.total_count' || echo 0)
+          [ "$made" != "0" ] && [ "${{ github.event_name }}" = "schedule" ] && on=false && echo "Already made for $DAY."
           echo "run=$on" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         if: steps.gate.outputs.run == 'true'
@@ -59,7 +77,7 @@ jobs:
         run: |
           mkdir -p logs
           set +e
-          npx tsx pipeline/team/run.ts --stage think > logs/cloud-team-$(date +%Y-%m-%d-%H%M).log 2>&1
+          npx tsx pipeline/team/run.ts --stage think --date "$DAY" > logs/cloud-team-$DAY-$(date +%H%M).log 2>&1
           code=$?
           set -e
           echo "Finished with exit code $code"
@@ -69,7 +87,7 @@ jobs:
         env:
           OUTRUN_VAULT_PASSWORD: ${{ secrets.OUTPUT_PASSWORD }}
         run: |
-          day=$(date +%Y-%m-%d)
+          day=$DAY
           mkdir -p bundle/team bundle/logs
           [ -d ".work.nosync/team/$day" ] && cp -R ".work.nosync/team/$day/." bundle/team/ || true
           cp -R logs/. bundle/logs/ 2>/dev/null || true

@@ -85,7 +85,10 @@ if [ "$(node -e "const c=require('$PROJECT/config/outrun_physics.config.json');c
     <key>Hour</key><integer>$HOUR</integer>
     <key>Minute</key><integer>$MINUTE</integer>
   </dict>
-  <key>StartInterval</key><integer>3600</integer>
+  <!-- every 10 minutes, so the team starts soon after the lid opens (a 10:00 used up
+       by a few-second maintenance wake is not repeated); the launcher exits at once
+       when there is nothing to do -->
+  <key>StartInterval</key><integer>600</integer>
   <!-- also when the Mac starts up (and at install): a 10:00 missed while the Mac
        was switched off is not caught up, only one missed while asleep -->
   <key>RunAtLoad</key><true/>
@@ -98,7 +101,7 @@ PLISTEOF
   launchctl bootout "gui/$(id -u)/$TLABEL" 2>/dev/null || true
   launchctl bootstrap "gui/$(id -u)" "$TPLIST"
   launchctl enable "gui/$(id -u)/$TLABEL"
-  printf "Installed %s: the agent team, daily at %02d:%02d and then hourly until today's Short is made (log: %s)\n" "$TLABEL" "$HOUR" "$MINUTE" "$PROJECT/logs/team-agent.log"
+  printf "Installed %s: the agent team, daily at %02d:%02d and then every 10 minutes until today's Short is made (log: %s)\n" "$TLABEL" "$HOUR" "$MINUTE" "$PROJECT/logs/team-agent.log"
 fi
 echo "Runs with: $NODE (only while the Mac is awake)"
 echo "Test both now without making anything: npm run schedule:test"
