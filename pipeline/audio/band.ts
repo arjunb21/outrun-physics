@@ -16,6 +16,16 @@
  *
  * The moods, chords and levels follow the LIFE score, so it drops in where
  * lifeScore was (same arguments, same ducking under the voice).
+ *
+ * The BAD moods (tense, sneaky, sad, night) get a dark arrangement of their own
+ * (2026-12-07: the owner said the music didn't match the story; "if something is
+ * bad, make the music dark"): Phrygian chords (the ominous flat second and the
+ * diminished fifth chord) low in the piano, no swing, no guitar, no brushes.
+ *  - tense:  a driving straight bass ostinato, a heartbeat kick, a clock tick,
+ *            dissonant high notes, and a build through the scene
+ *  - sneaky: a creeping chromatic plucked bass, staccato low stabs, soft ticks
+ *  - sad:    slow, low, soft piano, a lonely note on top
+ *  - night:  a low held drone, nothing moving but the odd cold high note
  */
 import type {Mood} from '../../src/life/schema';
 import {Biquad, Reverb, SR, midiToHz, prng, stereo, type Stereo} from './dsp';
@@ -57,6 +67,17 @@ const TARGET_DB = -19;
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const MINOR = [0, 2, 3, 5, 7, 8, 10];
+const PHRYGIAN = [0, 1, 3, 5, 7, 8, 10];
+
+type Dark = 'tense' | 'sneaky' | 'sad' | 'night';
+const DARK: Record<Dark, {bpm: number; scale: number[]; prog: number[]}> = {
+	// i, bII, i, v-dim: the flat second and the diminished chord are what make it ominous
+	tense: {bpm: 100, scale: PHRYGIAN, prog: [0, 1, 0, 4]},
+	sneaky: {bpm: 90, scale: PHRYGIAN, prog: [0, 0, 1, 0]},
+	sad: {bpm: 64, scale: MINOR, prog: [0, 5, 2, 6]},
+	night: {bpm: 58, scale: PHRYGIAN, prog: [0, 1, 0, 6]},
+};
+const isDark = (m: Mood): m is Dark => m in DARK;
 
 /** Chord tones (root, 3rd, 5th, 7th) as MIDI numbers around `root`. */
 const chordTones = (root: number, deg: number, minor: boolean) => {
@@ -170,6 +191,7 @@ export const pluck = (
 
 /** One stretch of music in one mood, `len` seconds long (from 0). */
 const section = (o: {mood: Mood; len: number; key: number; seed: number}): Stereo => {
+	if (isDark(o.mood)) return darkSection({...o, mood: o.mood});
 	const st = STYLES[o.mood];
 	const total = Math.ceil((o.len + 2.5) * SR);
 	const keys = new Float32Array(total);
@@ -337,6 +359,114 @@ const section = (o: {mood: Mood; len: number; key: number; seed: number}): Stere
 		out.R[i] *= g;
 	}
 	return out;
+};
+
+/** One stretch of a BAD mood: dark, low, straight (see the header). */
+const darkSection = (o: {mood: Dark; len: number; key: number; seed: number}): Stereo => {
+	const d = DARK[o.mood];
+	const total = Math.ceil((o.len + 3) * SR);
+	const keys = new Float32Array(total);
+	const high = new Float32Array(total);
+	const bass = new Float32Array(total);
+	const perc = new Float32Array(total);
+	const rnd = prng(o.seed);
+	const beat = 60 / d.bpm;
+	const bar = beat * 4;
+	const S = (t: number) => Math.round(t * SR);
+	const human = (sd = 0.006) => gauss(rnd) * sd;
+	// the key sits low: the root an octave or so under middle C
+	let root = o.key;
+	while (root > 50) root -= 12;
+	while (root < 38) root += 12;
+	const deg = (k: number) => root + d.scale[((k % 7) + 7) % 7] + 12 * Math.floor(k / 7);
+	// a build: everything grows from 70% to 100% through the stretch (tense and sneaky)
+	const build = (t: number) => (o.mood === 'tense' || o.mood === 'sneaky' ? 0.7 + 0.3 * Math.min(1, t / Math.max(4, o.len)) : 1);
+
+	const bars = Math.ceil((o.len + 1) / bar);
+	for (let b = 0; b < bars; b++) {
+		const t0 = b * bar;
+		const k = d.prog[b % d.prog.length];
+		const r = deg(k);
+		const third = deg(k + 2);
+		const fifth = deg(k + 4);
+		const g = build(t0);
+		if (o.mood === 'tense') {
+			// a low stab on 1, held: root, fifth, the third above, the root an octave up
+			[r, fifth, third + 12, r + 12].forEach((m, i) => epiano(keys, S(t0 + i * 0.008 + human()), m, 0.55 * g + 0.05 * rnd(), bar * 0.9, 0.15));
+			// straight eighths in the bass, accents on 1 and the "and" of 2
+			for (let e = 0; e < 8; e++) {
+				const at = t0 + (e * beat) / 2;
+				const acc = e === 0 || e === 3 ? 0.85 : 0.5;
+				pluck(bass, S(at + human(0.004)), r - 12 >= 28 ? r - 12 : r, (acc + gauss(rnd) * 0.05) * g, {dur: beat * 0.42, bright: 0.12, sustain: 0.997, rnd});
+			}
+			// heartbeat: lub-dub on beat 1, again on 3
+			for (const [pos, v] of [[0, 1], [0.32, 0.6], [2, 0.85], [2.32, 0.5]] as const) {
+				const s0 = S(t0 + pos * beat + human(0.004));
+				for (let i = 0; i < S(0.3) && s0 + i < total; i++) {
+					const tt = i / SR;
+					const f = 44 + 30 * Math.exp(-tt * 25);
+					perc[s0 + i] += v * g * 0.95 * Math.exp(-tt * 12) * Math.sin(2 * Math.PI * f * tt);
+				}
+			}
+			// a clock: a dry tick on every beat
+			for (let q = 0; q < 4; q++) tick(perc, S(t0 + q * beat + human(0.002)), 0.16 * g, 2400);
+			// a cold dissonant note now and then (the flat ninth over the root)
+			if (b % 2 === 1 && rnd() < 0.7) epiano(high, S(t0 + 2.5 * beat + human()), r + 25, 0.4 * g, beat * 2, 0.6);
+		} else if (o.mood === 'sneaky') {
+			// a creeping chromatic bass in quarters: root, flat 2, root, down a semitone
+			const walk = [r, r + 1, r, r - 1];
+			walk.forEach((m, q) => pluck(bass, S(t0 + q * beat + human(0.006)), m - 12 >= 28 ? m - 12 : m, (q === 0 ? 0.8 : 0.6) * g, {dur: beat * 0.35, bright: 0.14, sustain: 0.996, rnd}));
+			// staccato low dyads on the off-beats of 2 and 4
+			for (const pos of [1.5, 3.5]) [r, third].forEach((m, i) => epiano(keys, S(t0 + pos * beat + i * 0.01 + human()), m + 12, 0.45 * g, beat * 0.25, 0.2));
+			for (let q = 0; q < 4; q++) tick(perc, S(t0 + q * beat + beat / 2 + human(0.003)), 0.08 * g, 3000);
+			if (b % 4 === 3) epiano(high, S(t0 + 3 * beat + human()), r + 25, 0.3, beat * 1.5, 0.5);
+		} else if (o.mood === 'sad') {
+			// slow, low, soft chords, rolled; a lonely note on top
+			[r, fifth, third + 12].forEach((m, i) => epiano(keys, S(t0 + i * 0.03 + human()), m + 12, 0.42 + 0.05 * rnd(), bar * 0.95, 0.12));
+			if (rnd() < 0.6) epiano(high, S(t0 + (1 + Math.floor(rnd() * 3)) * beat + human(0.01)), third + 24, 0.35, beat * 2, 0.3);
+			pluck(bass, S(t0 + human(0.006)), r - 12 >= 28 ? r - 12 : r, 0.5, {dur: bar * 0.9, bright: 0.1, sustain: 0.9985, rnd});
+		} else {
+			// night: a low held drone (root and fifth), the odd cold high note
+			[r, fifth].forEach((m, i) => epiano(keys, S(t0 + i * 0.05 + human()), m, 0.4, bar * 0.98, 0.08));
+			if (rnd() < 0.4) epiano(high, S(t0 + 2 * beat + human(0.02)), r + 25 + (rnd() < 0.5 ? 0 : 6), 0.28, beat * 3, 0.4);
+		}
+	}
+
+	new Biquad('lowpass', o.mood === 'tense' ? 1800 : 1200, 0.8).run(keys);
+	new Biquad('lowpass', 3500, 0.7).run(high);
+	new Biquad('lowpass', 700, 0.7).run(bass);
+	new Biquad('highpass', 35, 0.7).run(perc);
+
+	const out = stereo(total);
+	for (let i = 0; i < total; i++) {
+		out.L[i] = 0.7 * keys[i] + 0.35 * high[i] + 0.85 * bass[i] + 0.55 * perc[i];
+		out.R[i] = 0.62 * keys[i] + 0.55 * high[i] + 0.85 * bass[i] + 0.55 * perc[i];
+	}
+	// a darker, longer room than the band's
+	const wetL = new Float32Array(total);
+	const wetR = new Float32Array(total);
+	new Reverb(0.86, 0.7).process(out.L, out.R, wetL, wetR, 1);
+	let e = 0;
+	for (let i = 0; i < total; i++) {
+		out.L[i] += wetL[i] * 0.3;
+		out.R[i] += wetR[i] * 0.3;
+		e += out.L[i] * out.L[i];
+	}
+	const g = 10 ** ((TARGET_DB + MOOD_DB[o.mood]) / 20) / (Math.sqrt(e / total) || 1e-9);
+	for (let i = 0; i < total; i++) {
+		out.L[i] *= g;
+		out.R[i] *= g;
+	}
+	return out;
+};
+
+/** A short, dry click (a clock tick or a rim). */
+const tick = (buf: Float32Array, at: number, amp: number, hz: number) => {
+	for (let i = 0; i < Math.round(0.03 * SR) && at + i < buf.length; i++) {
+		if (at + i < 0) continue;
+		const t = i / SR;
+		buf[at + i] += amp * Math.exp(-t * 160) * (Math.sin(2 * Math.PI * hz * t) + 0.5 * Math.sin(2 * Math.PI * hz * 1.53 * t));
+	}
 };
 
 /**

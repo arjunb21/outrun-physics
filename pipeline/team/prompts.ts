@@ -8,6 +8,9 @@ import {ROOT} from '../util/paths';
 import BRAND from '../../src/brand.json';
 import {POV_CAMERAS, POV_FACES, POV_OUTFITS, POV_POSES, POV_PROPS, POV_SETS, POV_SPOTS, POV_WHO} from '../../src/shorts/spec';
 
+/** The music follows each line's mood, so it must match what is happening (the owner, 2026-12-07: "if something is bad, make the music dark"). */
+const MOOD_RULE = 'The music follows each line\'s mood, so match it to what is happening in that line: anything going wrong (losing money, danger, panic, a countdown, a mistake found) is "tense"; creeping dread, a suspicious discovery or a risky plan is "sneaky"; a loss, regret or a sobering fact is "night"; only genuine relief, success or a joke landing is "calm" (or "curious" for a puzzle being worked out).';
+
 export const CHECKLIST_FILE = path.join(ROOT, 'config', 'team-checklist.md');
 export const checklist = () => fs.readFileSync(CHECKLIST_FILE, 'utf8');
 
@@ -34,7 +37,7 @@ export const povCatalog = () => `POV CATALOG (scene shots must use only these wo
 - props (max 5): ${POV_PROPS.join(', ')}; propText (max 24 chars) is written on a whiteboard-text, chalkboard-text, chart-screen or note prop
 - camera: ${POV_CAMERAS.join(', ')}
 Other shot types: "phone" (a phone screen: messages app with 1-5 bubbles that pop in, a notification, a stock chart or a bank balance; title = contact/app/stock name) and "card" (a bold text card, e.g. a time jump "6 MONTHS LATER" or the final line).
-Use a scene shot for most lines, vary the sets and cameras, a phone shot at most every 4 lines, at most 2 cards. 12-18 lines, each 10-26 words. tag = a short label at the top (e.g. a job title or "MONTH 17"), optional. gold = 1-4 words from the line shown in yellow. speed about 1.04-1.08. sfx "whoosh" on big cuts. mood: calm, curious, sneaky, tense, night.
+Use a scene shot for most lines, vary the sets and cameras, a phone shot at most every 4 lines, at most 2 cards. 12-18 lines, each 10-26 words. tag = a short label at the top (e.g. a job title or "MONTH 17"), optional. gold = 1-4 words from the line shown in yellow. speed about 1.04-1.08. sfx "whoosh" on big cuts. mood: calm, curious, sneaky, tense, night. ${MOOD_RULE}
 How the renderer draws them: propText is plain ASCII (no arrows, maths symbols or emoji) and goes on the first whiteboard-text, chalkboard-text, chart-screen or note prop; a note is only readable with the close-up or top-down camera and no characters. On a chart phone the first message is the big figure (e.g. "-38% today"), and "-", "down" or "crash" makes the chart red and falling; on a bank phone the first message is the balance and the rest are transactions. top-down mostly shows the tops of heads, over-shoulder hides the face of whoever faces away, "type" at a desk is seen from behind, "sleep" lies in bed only in the bedroom, and more than 2 people on one spot looks crowded. Do not repeat a card's words in its own caption.
 The video is about 2.6 words per second of narration: 160-230 words in total.`;
 
@@ -48,7 +51,7 @@ elements (each has a unique id, shown when a line lists it in "show"):
 - note: free text at (x, y)
 - card: small inset box with a title and up to 4 short lines, for a formula or fact that is not a curve
 view: xMin, xMax, yMin, yMax (expressions) and yScale linear or log (log needs yMin > 0). Each line may set a new view; the camera animates to it (zooming out to show growth is great).
-lines: 10-14, l01, l02...; each with formula, show (all ids visible during that line, cumulative as you like), optional highlight (ids that pulse), optional view, speed about 1.0, mood calm/curious/tense/night.
+lines: 10-14, l01, l02...; each with formula, show (all ids visible during that line, cumulative as you like), optional highlight (ids that pulse), optional view, speed about 1.0, mood calm/curious/tense/night. ${MOOD_RULE}
 Pitfalls the renderer cannot fix: keep points and vlines well inside the view (a point on the edge is cut in half); curves are drawn across the whole view including x < 0, so give growth curves like x^2 or 2^x from "0"; a log view needs yMin > 0 and about 10% of its height below y = 1 (e.g. yMin "10^-3.8" with yMax "10^34"); labels are typed text, so make them match the expression; never give two cards the same position; the 48-character formula limit includes any "\n" line break.
 Every number shown must come from an expression, never typed by hand. Narration 200-280 words in total (about 2.6 words per second). Spell numbers and symbols for the voice in "say" when needed (e.g. "two to the n", "N P").`;
 
