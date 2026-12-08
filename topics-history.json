@@ -136,5 +136,19 @@
       "bankroll"
     ],
     "folder": "output/2026-12-06-short-kelly-criterion-explained-on-one-plane"
+  },
+  {
+    "date": "2026-12-07",
+    "title": "POV: Your Trading Bot Is Losing $9,000 a Second",
+    "slug": "pov-trading-bot-9000-a-second",
+    "keywords": [
+      "quant",
+      "trading bot",
+      "Knight Capital",
+      "deploy",
+      "finance POV",
+      "glitch"
+    ],
+    "folder": "output/2026-12-07-short-pov-trading-bot-9000-a-second"
   }
 ]
