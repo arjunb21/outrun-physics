@@ -164,5 +164,32 @@
       "POV"
     ],
     "folder": "output/2026-12-09-short-pov-quant-fund-down-four-days-model-says-buy-more"
+  },
+  {
+    "date": "2026-12-08",
+    "title": "The Function That Beats Every Formula: Busy Beaver, Explained on One Plane",
+    "slug": "busy-beaver-beats-every-formula",
+    "keywords": [
+      "busy beaver",
+      "halting problem",
+      "fast growth",
+      "turing machine",
+      "uncomputable",
+      "BB(5)"
+    ],
+    "folder": "output/2026-12-08-short-busy-beaver-beats-every-formula"
+  },
+  {
+    "date": "2026-12-10",
+    "title": "The Birthday Paradox, Explained on One Plane",
+    "slug": "birthday-paradox-explained-on-one-plane",
+    "keywords": [
+      "birthday paradox",
+      "probability",
+      "hash collision",
+      "explained",
+      "one plane"
+    ],
+    "folder": "output/2026-12-10-short-birthday-paradox-explained-on-one-plane"
   }
 ]
